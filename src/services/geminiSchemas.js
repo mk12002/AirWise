@@ -106,10 +106,13 @@ const text = (max) =>
 
 /**
  * True when a parsed item is an empty string or lacks any `required` field.
- * @param {any} data
+ * @param {unknown} data
  * @param {string[]} required
  */
-const isBlank = (data, required) => (typeof data === 'string' ? data === '' : required.some((key) => !data[key]));
+const isBlank = (data, required) =>
+  typeof data === 'string'
+    ? data === ''
+    : required.some((key) => !(/** @type {Record<string, unknown>} */ (data)[key]));
 
 /**
  * Keeps array items that parse and have their required text, dropping the rest.

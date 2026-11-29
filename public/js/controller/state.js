@@ -6,10 +6,16 @@ import { saveSession } from '../storage.js';
  */
 
 /**
- * Element by id (typed loosely: callers know which element they asked for).
+ * Element by id. Ids come from index.html, so the element always exists.
  * @param {string} id
  */
-export const $ = (id) => /** @type {any} */ (document.getElementById(id));
+export const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
+
+/**
+ * Form control by id (input, select or textarea).
+ * @param {string} id
+ */
+export const $field = (id) => /** @type {HTMLInputElement} */ (document.getElementById(id));
 
 /** App state (single source of truth for the controller). */
 export const state = {
@@ -74,7 +80,7 @@ export const persist = () =>
     done: state.done,
     chat: state.chat.slice(-12),
     selected: [...state.selected],
-    areaUnit: $('area-unit').value,
+    areaUnit: $field('area-unit').value,
   });
 
 /**

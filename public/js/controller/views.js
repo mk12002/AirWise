@@ -19,7 +19,11 @@ export function showServiceError(message) {
     h('p', null, message),
     h(
       'button',
-      { type: 'button', className: 'btn btn-secondary', onclick: () => $('profile-form').requestSubmit() },
+      {
+        type: 'button',
+        className: 'btn btn-secondary',
+        onclick: () => /** @type {HTMLFormElement} */ ($('profile-form')).requestSubmit(),
+      },
       'Try again',
     ),
   );

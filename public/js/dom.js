@@ -1,4 +1,4 @@
-/** @typedef {Node | string | number | null | undefined | false | ReadonlyArray<any>} Child */
+/** @typedef {Node | string | number | null | undefined | false | ReadonlyArray<unknown>} Child */
 
 /**
  * Tiny hyperscript helper. Children are appended as text nodes, never parsed
@@ -27,28 +27,28 @@ export function h(tag, props, ...children) {
 function setProp(el, key, value) {
   if (key === 'className') el.className = String(value);
   else if (key === 'dataset') Object.assign(el.dataset, value);
-  else if (key === 'style') setStyles(el, value);
+  else if (key === 'style') setStyles(el, /** @type {Record<string, string | number>} */ (value));
   else if (key.startsWith('on') && typeof value === 'function') {
     el.addEventListener(key.slice(2), /** @type {EventListener} */ (value));
-  } else if (key in el && typeof value !== 'string') /** @type {any} */ (el)[key] = value;
+  } else if (key in el && typeof value !== 'string') Reflect.set(el, key, value);
   else el.setAttribute(key, value === true ? '' : String(value));
 }
 
 /**
  * Applies inline styles through the CSSOM (CSP-safe); `--*` keys set custom properties.
  * @param {HTMLElement} el
- * @param {any} styles
+ * @param {Record<string, string | number>} styles
  */
 export function setStyles(el, styles) {
   for (const [name, value] of Object.entries(styles)) {
     if (name.startsWith('--')) el.style.setProperty(name, String(value));
-    else /** @type {any} */ (el.style)[name] = value;
+    else Reflect.set(el.style, name, value);
   }
 }
 
 /**
  * @param {Element} el
- * @param {Child[]} children
+ * @param {ReadonlyArray<unknown>} children
  */
 function append(el, children) {
   for (const child of children) {

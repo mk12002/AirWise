@@ -1,13 +1,9 @@
 import { EXERCISE_HOURS } from '../constants.js';
+import { mean, round1 } from '../utils/math.js';
 
 /** Waking hours (local) considered for outdoor errands and exercise. */
 const DAY_START = 6;
 const DAY_END = 21;
-
-/** @param {Array<{pm25: number}>} items */
-const avg = (items) => items.reduce((sum, h) => sum + h.pm25, 0) / items.length;
-/** @param {number} value */
-const round1 = (value) => Math.round(value * 10) / 10;
 
 /**
  * "07:00–09:00" style window for a contiguous slice of forecast hours.
@@ -20,7 +16,7 @@ function windowOf(slice) {
   return {
     start: first.time,
     label: `${String(first.hour).padStart(2, '0')}:00–${String(endHour).padStart(2, '0')}:00`,
-    pm25: round1(avg(slice)),
+    pm25: round1(mean(slice, (h) => h.pm25)),
     aqi: Math.round(slice.reduce((sum, h) => sum + h.aqi, 0) / slice.length),
   };
 }
@@ -64,5 +60,5 @@ export function pm25AtPreference(hourly, preference) {
     ? hourly.filter((h) => h.hour >= range[0] && h.hour < range[1])
     : hourly.filter((h) => h.hour >= DAY_START && h.hour < DAY_END);
   const pool = inRange.length > 0 ? inRange : hourly;
-  return round1(avg(pool));
+  return round1(mean(pool, (h) => h.pm25));
 }

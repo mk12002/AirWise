@@ -3,7 +3,7 @@ import { ask } from './controller/chat.js';
 import { onLocate, onSearch, setLocation } from './controller/location.js';
 import { buildPlan, showPlan } from './controller/plan.js';
 import { scheduleSimulate } from './controller/simulate.js';
-import { $, persist, state } from './controller/state.js';
+import { $, $field, persist, state } from './controller/state.js';
 import { setView, showErrors } from './controller/views.js';
 import { DEMO_PROFILE, fillForm, readProfile, setAreaUnit, validateForm } from './form.js';
 import { allActionIds } from './panels/pillars.js';
@@ -29,7 +29,7 @@ export function init() {
   });
   $('place-locate').addEventListener('click', onLocate);
   $('area-unit').addEventListener('change', (/** @type {Event} */ e) => {
-    setAreaUnit(form, /** @type {any} */ (e.target).value);
+    setAreaUnit(form, /** @type {HTMLSelectElement} */ (e.target).value === 'sqft' ? 'sqft' : 'sqm');
     persist();
   });
   $('purifier').addEventListener('change', (/** @type {Event} */ e) => {
@@ -55,7 +55,7 @@ export function init() {
   $('refresh-btn').addEventListener('click', () => state.profile && buildPlan(state.profile));
   $('chat-form').addEventListener('submit', (/** @type {SubmitEvent} */ e) => {
     e.preventDefault();
-    ask($('chat-input').value);
+    ask($field('chat-input').value);
   });
 
   restoreSession(form);

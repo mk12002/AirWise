@@ -9,7 +9,7 @@ cigarette equivalents, CO2) that **Google Gemini explains in plain language**.
 Built for PromptWars Challenge 6: Urban Air Quality Assistant.
 
 [![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
-· 117 tests (incl. end-to-end controller tests) · 100% line and function coverage, 93% branch · fully strict TypeScript checking (`strict` + `noImplicitAny`) on every file, 0 errors · 0 axe-core WCAG 2.2 AA violations (jsdom + real Chrome, light and dark, colour contrast included) · 0 npm audit vulnerabilities
+· 121 tests (incl. end-to-end controller tests) · 100% line and function coverage, 93% branch · fully strict TypeScript checking (`strict` + `noImplicitAny`) on every file, 0 errors · 0 axe-core WCAG 2.2 AA violations (jsdom + real Chrome, light and dark, colour contrast included) · 0 npm audit vulnerabilities
 
 | Challenge requirement                                        | How AirWise delivers it                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -103,6 +103,7 @@ src/
   config.js                  Env parsing with safe defaults
   constants.js               Emission factors, ventilation, sources, breathing rates, health constants
   types.js                   Shared JSDoc domain types (profile inferred from the Zod schema)
+  utils/math.js              Rounding, percentages, clamping and means used across the model
   validation.js              Zod schemas: profile, live air data, chat, simulate, query strings
   middleware/                security.js (CSP + Trusted Types), requestContext.js, rateLimits.js, errorHandler.js
   routes/api.js              Declarative, validated routes: /health /geocode /reverse-geocode /air /plan /simulate /chat
@@ -125,11 +126,13 @@ src/
     fallback.js              Template wording when AI is unavailable
     cache.js, errors.js      TTL/LRU cache; UpstreamError
 public/
-  index.html, css/styles.css
+  index.html                 Page shell: semantic landmarks, labelled form, tabs, live regions
+  css/                       base, forms, results, panels, preferences (reduced motion, print)
   js/main.js                 Entry: wires controls to controller modules, restores the session
   js/controller/             state, location, plan, simulate (what-if), chat, views
   js/panels/                 air, forecast, impact, actions, pillars, family, chat
-  js/render.js, form.js, tabs.js, dom.js, api.js, storage.js, labels.js
+  js/shared/airScale.js      Shared by server and browser: AQI scale + colours, Open-Meteo requests
+  js/render.js, form.js, tabs.js, dom.js, api.js, storage.js, labels.js, types.js
 tests/                       node:test suites: model, advisor, API, Gemini, support, UI + axe, browser units,
                              end-to-end controller
 docs/methodology.md          Model equations, constants and sources
@@ -164,7 +167,7 @@ only the wording is generic.
 npm run check   # lint + format + typecheck + tests with coverage gates + npm audit
 ```
 
-- **Testing**: 117 tests in 9 suites:
+- **Testing**: 121 tests in 10 suites:
   - **Model**: exposure physics (mass balance, purifier zones, the condition under which sealing helps), AQI
     breakpoints, forecast windows, action rules and budget filters.
   - **Advisor**: AI merge, partial and total AI failure, the what-if simulator, WHO/AQLI framing, emergency mode,
@@ -175,6 +178,8 @@ npm run check   # lint + format + typecheck + tests with coverage gates + npm au
   - **End-to-end controller tests**: the real `index.html` and `main.js` run in jsdom against the real advisor,
     covering search, geolocation with place naming, m²/sq ft conversion, outage retry, the browser air-data fallback, plan, what-if, checklist, print, copy, chat, errors and session restore.
   - **Browser units**: storage resilience, the direct Open-Meteo fallback, impact chips and DOM helpers.
+  - **Shared modules**: the AQI scale and Open-Meteo requests shared by server and browser, numeric helpers, and
+    rejection of malformed upstream data.
 
   Coverage gates are 99% lines, 90% branches and 99% functions; current figures are 100%, 93% and 100%.
 

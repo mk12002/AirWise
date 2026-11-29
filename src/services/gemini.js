@@ -9,15 +9,16 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * True for transient Gemini failures such as "503 model overloaded" or an attempt timing out.
- * @param {any} error
+ * @param {unknown} error
  */
 export function isRetryable(error) {
-  const status = Number(error?.status ?? error?.code);
+  const e = /** @type {{status?: unknown, code?: unknown, name?: unknown, message?: unknown}} */ (error ?? {});
+  const status = Number(e.status ?? e.code);
   return (
     RETRYABLE_STATUSES.has(status) ||
-    error?.name === 'TimeoutError' ||
-    error?.name === 'AbortError' ||
-    /\b(UNAVAILABLE|RESOURCE_EXHAUSTED)\b/.test(String(error?.message))
+    e.name === 'TimeoutError' ||
+    e.name === 'AbortError' ||
+    /\b(UNAVAILABLE|RESOURCE_EXHAUSTED)\b/.test(String(e.message))
   );
 }
 
@@ -33,7 +34,7 @@ export function isRetryable(error) {
  *
  * @param {{apiKey: string, model: string, fallbackModel?: string, timeoutMs: number, thinkingLevel?: string,
  *          maxAttempts?: number, sleep?: (ms: number) => Promise<void>,
- *          client?: {models: {generateContent: (request: any) => Promise<{text?: string}>}}}} options
+ *          client?: {models: {generateContent(request: object): Promise<{text?: string}>}}}} options
  *   `thinkingLevel` (MINIMAL | LOW | MEDIUM | HIGH) trades reasoning depth for
  *   latency. `client` and `sleep` are injectable for tests.
  */

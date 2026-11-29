@@ -1,0 +1,286 @@
+/* Layout, cards, the household form, buttons, badges and chips. */
+
+/* Cards & layout */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1.25rem;
+  margin-bottom: 1.25rem;
+}
+.card-inset {
+  background: var(--surface-2);
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+  margin-bottom: 1rem;
+}
+.intro {
+  margin-bottom: 1.25rem;
+}
+.lead {
+  font-size: 1.08rem;
+  color: var(--muted);
+  max-width: 70ch;
+}
+.hint {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.grid-2,
+.grid-3 {
+  display: grid;
+  gap: 0.75rem 1rem;
+}
+.grid-2 {
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+.grid-3 {
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+}
+.grid-hero {
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: 2fr 1fr;
+}
+@media (max-width: 760px) {
+  .grid-hero {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Form */
+fieldset {
+  border: 0;
+  margin: 0 0 1.25rem;
+  padding: 0;
+}
+legend {
+  font-weight: 700;
+  font-size: 1.08rem;
+  margin-bottom: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.step {
+  display: inline-grid;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--brand-contrast);
+  font-size: 0.9rem;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.field-row {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+.grow {
+  flex: 1 1 240px;
+}
+label,
+.field-label {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+input[type='text'],
+input[type='search'],
+input[type='number'],
+select,
+textarea {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 0.6rem 0.75rem;
+  min-height: 44px;
+  width: 100%;
+}
+[aria-invalid='true'] {
+  border-color: var(--bad) !important;
+}
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin-top: 0.75rem;
+}
+.check {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-weight: 500;
+}
+input[type='checkbox'],
+input[type='radio'] {
+  width: 1.2rem;
+  height: 1.2rem;
+  accent-color: var(--brand);
+}
+.radio-group legend {
+  font-size: 0.95rem;
+  margin-bottom: 0.3rem;
+}
+.segmented {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.segmented label {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  padding: 0.45rem 0.85rem;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 500;
+}
+.segmented label:has(input:checked) {
+  border-color: var(--brand);
+  background: var(--surface-2);
+}
+.selected-place {
+  font-weight: 600;
+  margin: 0.5rem 0 0;
+}
+.place-list {
+  list-style: none;
+  padding: 0;
+  margin: 0.75rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Buttons */
+.btn {
+  font: inherit;
+  font-weight: 600;
+  border-radius: 10px;
+  min-height: 44px;
+  padding: 0.55rem 1rem;
+  cursor: pointer;
+  border: 1.5px solid transparent;
+}
+.btn-primary {
+  background: var(--brand);
+  color: var(--brand-contrast);
+}
+.btn-primary:hover {
+  background: var(--brand-strong);
+}
+.btn-secondary {
+  background: var(--surface-2);
+  color: var(--text);
+  border-color: var(--border);
+}
+.btn-ghost {
+  background: transparent;
+  color: var(--brand-strong);
+  border-color: var(--border);
+}
+.btn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+/* Badges & chips */
+.badge {
+  display: inline-block;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  margin: 0;
+}
+.badge-high,
+.badge-medium,
+.badge-low {
+  text-transform: capitalize;
+}
+.badge-ok {
+  background: #d1fae5;
+  color: #065f46;
+}
+.badge-muted {
+  background: var(--surface-2);
+  color: var(--muted);
+}
+.badge-high {
+  background: #fee4e2;
+  color: #912018;
+}
+.badge-medium {
+  background: #fef0c7;
+  color: #7a2e0e;
+}
+.badge-low {
+  background: #e0f2fe;
+  color: #075985;
+}
+.badges {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  margin: 0;
+}
+.chips {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.chip {
+  font-size: 0.85rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.chip-health {
+  border-color: var(--good);
+}
+.chip-co2 {
+  border-color: var(--brand);
+}
+.chip-button {
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--text);
+  cursor: pointer;
+  min-height: 44px;
+}
+
+/* Number input with a unit picker (home size in m² or sq ft). */
+.input-unit {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.input-unit input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.input-unit select {
+  flex: 0 0 auto;
+  width: auto;
+}

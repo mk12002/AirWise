@@ -1,6 +1,6 @@
 import { reversePlace, searchPlaces } from '../api.js';
 import { h, replaceChildren } from '../dom.js';
-import { $, messageOf, state, toast } from './state.js';
+import { $, $field, messageOf, state, toast } from './state.js';
 
 /*
  * Choosing where the family lives: city search and device geolocation
@@ -21,7 +21,7 @@ export function setLocation(location) {
 
 /** Searches places by name; a single match is chosen automatically. */
 export async function onSearch() {
-  const query = $('place-query').value.trim();
+  const query = $field('place-query').value.trim();
   if (query.length < 2) return toast('Type at least two letters of your city.');
   const results = $('place-results');
   replaceChildren(results, h('p', { className: 'hint' }, 'Searching…'));

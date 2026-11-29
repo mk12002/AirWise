@@ -1,12 +1,11 @@
 import helmet from 'helmet';
+import { OPEN_METEO_ORIGINS } from '../../public/js/shared/airScale.js';
 
 /*
  * Security headers. The CSP allows only same-origin scripts and styles (no
  * inline code), enforces Trusted Types so DOM-injection sinks are blocked, and
  * lists the only external hosts the browser may call.
  */
-
-const OPEN_METEO_HOSTS = ['https://air-quality-api.open-meteo.com', 'https://api.open-meteo.com'];
 
 /** Helmet with a strict Content-Security-Policy. */
 export const securityHeaders = () =>
@@ -19,7 +18,7 @@ export const securityHeaders = () =>
         'style-src': ["'self'"],
         'img-src': ["'self'", 'data:'],
         // Open-Meteo is allowed so the browser can fetch open air data itself if the server is refused.
-        'connect-src': ["'self'", ...OPEN_METEO_HOSTS],
+        'connect-src': ["'self'", ...OPEN_METEO_ORIGINS],
         'object-src': ["'none'"],
         'worker-src': ["'none'"],
         'frame-src': ["'none'"],

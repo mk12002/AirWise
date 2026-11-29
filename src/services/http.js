@@ -12,6 +12,7 @@ export function createHttpClient({ fetchImpl, timeoutMs, retryDelayMs, sleep }) 
   /**
    * @param {string} url
    * @param {Record<string, string>} [headers]
+   * @returns {Promise<unknown>} parsed JSON, to be validated by the caller
    */
   async function getJson(url, headers = {}) {
     let response;

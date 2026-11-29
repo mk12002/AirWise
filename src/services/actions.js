@@ -1,5 +1,6 @@
 import { BUDGET_TIERS, COMMUTE_MODES, COOKING_FUELS, HEATING } from '../constants.js';
 import { ACTIONS } from './actionCatalogue.js';
+import { pctReduction } from '../utils/math.js';
 import { householdCo2, householdExposure, mostVulnerable } from './exposure.js';
 
 export { ACTIONS, PILLARS, transitAlternative } from './actionCatalogue.js';
@@ -14,10 +15,14 @@ export { ACTIONS, PILLARS, transitAlternative } from './actionCatalogue.js';
 /** @typedef {import('./exposure.js').Mods} Mods */
 /** @typedef {import('../types.js').ActionMetrics} ActionMetrics */
 
+/**
+ * Ranking weight of 1 kg CO2/month against 1 µg/day of household inhaled PM2.5:
+ * health comes first, but a large climate win still lifts an action.
+ */
+const CO2_SCORE_WEIGHT = 20;
+
 /** @param {import('../types.js').BudgetTier} tier */
 const tierRank = (tier) => BUDGET_TIERS.indexOf(tier);
-/** @param {number} value */
-const round1 = (value) => Math.round(value * 10) / 10;
 
 /**
  * Evaluates every applicable, affordable action against the model.
@@ -41,17 +46,11 @@ export function evaluateActions(ctx) {
     // (Wood -> LPG adds a little fossil CO2 but removes the worst indoor smoke: kept, flagged in the UI.)
     if (metrics.doseSavedUgPerDay < 0 || (metrics.co2KgPerMonth < -1 && metrics.doseSavedUgPerDay <= 0)) continue;
     const { id, pillar, tier, title, steps, why } = def;
-    const score = metrics.doseSavedUgPerDay + metrics.co2KgPerMonth * 20;
+    const score = metrics.doseSavedUgPerDay + metrics.co2KgPerMonth * CO2_SCORE_WEIGHT;
     results.push({ id, pillar, tier, title, steps, why, mods, metrics, score });
   }
   return results.sort((a, b) => b.score - a.score);
 }
-
-/**
- * @param {number} before
- * @param {number} after
- */
-const pct = (before, after) => (before > 0 ? round1(((before - after) / before) * 100) : 0);
 
 /**
  * Inputs shared by every before/after comparison.
@@ -70,7 +69,7 @@ const pct = (before, after) => (before > 0 ? round1(((before - after) / before) 
 export function measure({ profile, air, baseline, baseCo2, focus }, mods) {
   const after = householdExposure(profile, air, mods);
   /** @param {string} id */
-  const gain = (id) => pct(baseline.groups[id].meanUgM3, after.groups[id].meanUgM3);
+  const gain = (id) => pctReduction(baseline.groups[id].meanUgM3, after.groups[id].meanUgM3);
   const group = /** @type {import('../types.js').GroupId} */ (
     Object.keys(baseline.groups).reduce((best, id) => (gain(id) > gain(best) + 0.05 ? id : best), focus)
   );
@@ -80,7 +79,7 @@ export function measure({ profile, air, baseline, baseCo2, focus }, mods) {
     group,
     beforeUgM3: before.meanUgM3,
     afterUgM3: now.meanUgM3,
-    pctReduction: pct(before.meanUgM3, now.meanUgM3),
+    pctReduction: pctReduction(before.meanUgM3, now.meanUgM3),
     doseSavedUgPerDay: baseline.totalDoseUg - after.totalDoseUg,
     co2KgPerMonth: baseCo2 - householdCo2(profile, mods),
   };
@@ -99,11 +98,15 @@ const MERGE = {
   carpoolShare: Math.max,
   kwhSavedPerDay: Math.max,
 };
-/** @type {(a: import('../types.js').CookingFuel, b: import('../types.js').CookingFuel) => import('../types.js').CookingFuel} */
+/** @typedef {import('../types.js').CookingFuel} CookingFuel */
+/** @typedef {import('../types.js').Heating} HeatingSource */
+/** @typedef {import('../types.js').CommuteMode} CommuteMode */
+
+/** @type {(a: CookingFuel, b: CookingFuel) => CookingFuel} */
 const cleanerFuel = (a, b) => (COOKING_FUELS[a].pm25Increment <= COOKING_FUELS[b].pm25Increment ? a : b);
-/** @type {(a: import('../types.js').Heating, b: import('../types.js').Heating) => import('../types.js').Heating} */
+/** @type {(a: HeatingSource, b: HeatingSource) => HeatingSource} */
 const cleanerHeat = (a, b) => (HEATING[a].pm25Increment <= HEATING[b].pm25Increment ? a : b);
-/** @type {(a: import('../types.js').CommuteMode, b: import('../types.js').CommuteMode) => import('../types.js').CommuteMode} */
+/** @type {(a: CommuteMode, b: CommuteMode) => CommuteMode} */
 const lowerCo2Mode = (a, b) => (COMMUTE_MODES[a].co2PerKm <= COMMUTE_MODES[b].co2PerKm ? a : b);
 
 /**
@@ -112,18 +115,29 @@ const lowerCo2Mode = (a, b) => (COMMUTE_MODES[a].co2PerKm <= COMMUTE_MODES[b].co
  * @returns {Mods}
  */
 export function mergeMods(modsList) {
-  /** @type {Record<string, any>} */
+  /** @type {Record<string, unknown>} */
   const merged = {};
   for (const mods of modsList) {
-    for (const [key, value] of /** @type {Array<[string, any]>} */ (Object.entries(mods))) {
-      if (merged[key] === undefined) merged[key] = value;
-      else if (MERGE[key]) merged[key] = MERGE[key](merged[key], value);
-      else if (key === 'cookingFuel') merged[key] = cleanerFuel(merged[key], value);
-      else if (key === 'heating') merged[key] = cleanerHeat(merged[key], value);
-      else if (key === 'commuteMode') merged[key] = lowerCo2Mode(merged[key], value);
-      else if (typeof value === 'number') merged[key] = Math.min(merged[key], value);
-      else merged[key] = merged[key] || value;
+    for (const [key, value] of Object.entries(mods)) {
+      const previous = merged[key];
+      merged[key] = previous === undefined ? value : combine(key, previous, value);
     }
   }
-  return merged;
+  return /** @type {Mods} */ (merged);
+}
+
+/**
+ * The stronger of two values for one mod key.
+ * @param {string} key
+ * @param {unknown} a
+ * @param {unknown} b
+ * @returns {unknown}
+ */
+function combine(key, a, b) {
+  if (MERGE[key]) return MERGE[key](Number(a), Number(b));
+  if (key === 'cookingFuel') return cleanerFuel(/** @type {CookingFuel} */ (a), /** @type {CookingFuel} */ (b));
+  if (key === 'heating') return cleanerHeat(/** @type {HeatingSource} */ (a), /** @type {HeatingSource} */ (b));
+  if (key === 'commuteMode') return lowerCo2Mode(/** @type {CommuteMode} */ (a), /** @type {CommuteMode} */ (b));
+  if (typeof b === 'number') return Math.min(Number(a), b);
+  return a || b;
 }

@@ -1,14 +1,14 @@
 import { BUDGET_TIERS, GROUPS, HEALTH } from '../constants.js';
+import { clamp, round1 } from '../utils/math.js';
 import { measure, mergeMods } from './actions.js';
 import { householdCo2, householdExposure, mostVulnerable } from './exposure.js';
+
+const MONTHS_PER_YEAR = 12;
 
 /*
  * Whole-plan impact and health framing. Everything here is deterministic
  * model output; the LLM never produces these numbers.
  */
-
-/** @param {number} value */
-const round1 = (value) => Math.round(value * 10) / 10;
 
 /**
  * Health framing for one group: exposure as a multiple of the WHO 24-hour
@@ -22,16 +22,14 @@ export function healthSummary(id, before, after) {
   // AQLI is calibrated on long-run concentrations from the WHO guideline up to about 120 µg/m³;
   // clamping keeps extreme indoor-smoke cases from producing implausible numbers.
   const [low, high] = HEALTH.aqliRange;
-  /** @param {number} v */
-  const clamp = (v) => Math.min(high, Math.max(low, v));
-  const reduction = Math.max(0, clamp(before.meanUgM3) - clamp(after.meanUgM3));
+  const reduction = Math.max(0, clamp(before.meanUgM3, low, high) - clamp(after.meanUgM3, low, high));
   return {
     id,
     label: GROUPS[id].label,
     count: before.count,
     before: { ...before, whoMultiple: round1(before.meanUgM3 / who) },
     after: { ...after, whoMultiple: round1(after.meanUgM3 / who) },
-    lifeMonthsIfSustained: round1(reduction * HEALTH.aqliYearsPerUg * 12),
+    lifeMonthsIfSustained: round1(reduction * HEALTH.aqliYearsPerUg * MONTHS_PER_YEAR),
   };
 }
 

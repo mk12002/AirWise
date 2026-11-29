@@ -2,10 +2,10 @@
  * Cache-or-load with request coalescing: concurrent lookups for the same key
  * share one in-flight upstream call, and only successful results are cached.
  *
- * @param {{get: (key: string) => any, set: (key: string, value: any) => void}} [cache]
+ * @param {{get: (key: string) => unknown, set: (key: string, value: unknown) => void}} [cache]
  */
 export function createCoalescingLoader(cache) {
-  /** @type {Map<string, Promise<any>>} */
+  /** @type {Map<string, Promise<unknown>>} */
   const inflight = new Map();
 
   /**
@@ -16,7 +16,7 @@ export function createCoalescingLoader(cache) {
    */
   function cached(key, load) {
     const hit = cache?.get(key);
-    if (hit) return Promise.resolve(hit);
+    if (hit) return Promise.resolve(/** @type {T} */ (hit));
     let promise = inflight.get(key);
     if (!promise) {
       promise = load()
@@ -27,7 +27,7 @@ export function createCoalescingLoader(cache) {
         .finally(() => inflight.delete(key));
       inflight.set(key, promise);
     }
-    return promise;
+    return /** @type {Promise<T>} */ (promise);
   }
 
   /**

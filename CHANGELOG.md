@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.0
+
+- One source of truth for the AQI scale, band colours and Open-Meteo requests, shared by server and browser.
+- Shared numeric helpers replace five copies of rounding code; no `any` types remain.
+- Server validates its own upstream air data with the same bounded schema as browser-supplied data.
+- Stylesheet split into five focused files.
+
 ## 1.3.0
 
 - Refactored into small, single-purpose modules (AI writer, plan assembly, impact, HTTP client, request coalescing,

@@ -1,3 +1,5 @@
+import { openMeteoUrls } from './shared/airScale.js';
+
 /** Error carrying the server's message and optional field-level details. */
 export class ApiError extends Error {
   /**
@@ -104,9 +106,6 @@ export const simulateImpact = (profile, actionIds, liveAir) =>
 export const askAdvisor = (profile, message, history, liveAir) =>
   request('/api/chat', { method: 'POST', body: { profile, message, history, ...(liveAir && { liveAir }) } });
 
-const OPEN_METEO_AIR = 'https://air-quality-api.open-meteo.com/v1/air-quality';
-const OPEN_METEO_WEATHER = 'https://api.open-meteo.com/v1/forecast';
-
 /**
  * Fetches Open-Meteo's open air-quality and weather data straight from the browser.
  * Used only when the server reports AIR_UNAVAILABLE (e.g. its shared cloud IP is
@@ -114,7 +113,7 @@ const OPEN_METEO_WEATHER = 'https://api.open-meteo.com/v1/forecast';
  * @param {{lat: number, lon: number}} point
  */
 export async function fetchLiveAir({ lat, lon }) {
-  const coords = `latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&timezone=auto&forecast_days=2`;
+  const urls = openMeteoUrls({ lat, lon });
   /** @param {string} url */
   const getJson = async (url) => {
     const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
@@ -122,15 +121,12 @@ export async function fetchLiveAir({ lat, lon }) {
     return response.json();
   };
   try {
-    const [air, weather] = await Promise.all([
-      getJson(
-        `${OPEN_METEO_AIR}?${coords}&current=pm2_5,pm10,us_aqi,nitrogen_dioxide,ozone,carbon_monoxide&hourly=pm2_5,us_aqi`,
-      ),
-      getJson(
-        `${OPEN_METEO_WEATHER}?${coords}&current=temperature_2m,relative_humidity_2m,wind_speed_10m&hourly=wind_speed_10m`,
-      ).catch(() => null),
-    ]);
-    return { air: pickAir(air), weather: weather && pickWeather(weather) };
+    const [air, weather] = await Promise.all([getJson(urls.air), getJson(urls.weather).catch(() => null)]);
+    // Sent as-is: the server validates every value with the same bounded schema it applies to its own fetches.
+    return /** @type {import('./types.js').LiveAir} */ ({
+      air: pickAir(air),
+      weather: weather && pickWeather(weather),
+    });
   } catch {
     throw new ApiError('Live air quality data is unavailable right now. Please try again shortly.', { status: 502 });
   }
@@ -138,8 +134,8 @@ export async function fetchLiveAir({ lat, lon }) {
 
 /**
  * Keeps only the parts the server reads, so the request stays small.
- * @param {any} air raw Open-Meteo air-quality payload
+ * @param {Record<string, unknown>} air raw Open-Meteo air-quality payload
  */
 const pickAir = (air) => ({ timezone: air.timezone, current: air.current, hourly: air.hourly });
-/** @param {any} weather raw Open-Meteo forecast payload */
+/** @param {Record<string, unknown>} weather raw Open-Meteo forecast payload */
 const pickWeather = (weather) => ({ current: weather.current, hourly: weather.hourly });

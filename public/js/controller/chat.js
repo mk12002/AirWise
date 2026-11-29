@@ -1,6 +1,6 @@
 import { askAdvisor } from '../api.js';
 import { STARTER_QUESTIONS, appendMessage, renderSuggestions } from '../panels/chat.js';
-import { $, messageOf, persist, state, withAirFallback } from './state.js';
+import { $, $field, messageOf, persist, state, withAirFallback } from './state.js';
 
 /*
  * "Ask AirWise": follow-up questions answered from the live forecast and the
@@ -17,7 +17,7 @@ export async function ask(question) {
   state.chat.push({ role: 'user', text: message });
   appendMessage(log, { role: 'user', text: message });
   const pending = appendMessage(log, { role: 'assistant', text: 'Thinking…', pending: true });
-  $('chat-input').value = '';
+  $field('chat-input').value = '';
   try {
     const { profile } = state;
     const result = await withAirFallback(profile.location, (liveAir) => askAdvisor(profile, message, history, liveAir));

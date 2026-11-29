@@ -1,4 +1,6 @@
-import { aqiBand, pm25ToAqi } from './aqi.js';
+import { pm25ToAqi } from '../../public/js/shared/airScale.js';
+import { mean, round1, round1OrNull } from '../utils/math.js';
+import { aqiBand } from './aqi.js';
 import { UpstreamError } from './errors.js';
 
 /*
@@ -7,11 +9,11 @@ import { UpstreamError } from './errors.js';
  * own fetches and browser-supplied fallback data.
  */
 
+/** @typedef {import('../types.js').LiveAir['air']} RawAir validated Open-Meteo air-quality payload */
+/** @typedef {import('../types.js').LiveAir['weather']} RawWeather validated forecast payload (optional) */
+
 /** Hours of forecast kept for charts and timing (next 24 h from now). */
 export const FORECAST_HOURS = 24;
-
-/** @param {number} value */
-const round1 = (value) => (Number.isFinite(value) ? Math.round(value * 10) / 10 : null);
 
 /**
  * Number or NaN; unlike `Number()`, missing values never become 0.
@@ -21,7 +23,7 @@ const num = (value) => (value === null || value === undefined || value === '' ? 
 
 /**
  * Hourly wind speed by timestamp (empty when the weather feed is missing).
- * @param {any} weather raw Open-Meteo forecast payload, or null
+ * @param {RawWeather} weather
  * @returns {Map<string, unknown>}
  */
 function windByTime(weather) {
@@ -32,7 +34,7 @@ function windByTime(weather) {
 
 /**
  * One forecast hour, or null when PM2.5 is missing for it.
- * @param {any} air raw Open-Meteo air-quality payload
+ * @param {RawAir} air
  * @param {Map<string, unknown>} wind
  * @param {number} i
  * @returns {import('../types.js').HourlyPoint | null}
@@ -45,16 +47,16 @@ function hourAt(air, wind, i) {
   return {
     time,
     hour: Number(time.slice(11, 13)),
-    pm25: Math.round(pm25 * 10) / 10,
+    pm25: round1(pm25),
     aqi: Number.isFinite(reported) ? Math.round(reported) : pm25ToAqi(pm25),
-    windKmh: round1(num(wind.get(time))),
+    windKmh: round1OrNull(num(wind.get(time))),
   };
 }
 
 /**
  * Aligned hourly series starting at the current local hour.
- * @param {any} air
- * @param {any} weather
+ * @param {RawAir} air
+ * @param {RawWeather} weather
  * @returns {import('../types.js').HourlyPoint[]}
  */
 function extractHourly(air, weather) {
@@ -75,8 +77,8 @@ function extractHourly(air, weather) {
 
 /**
  * Current pollutant and weather readings (null when the provider omits one).
- * @param {any} air
- * @param {any} weather
+ * @param {RawAir} air
+ * @param {RawWeather} weather
  */
 function currentReadings(air, weather) {
   const c = air.current;
@@ -86,22 +88,22 @@ function currentReadings(air, weather) {
   return {
     aqi,
     band: aqiBand(aqi).id,
-    pm25: round1(num(c.pm2_5)),
-    pm10: round1(num(c.pm10)),
-    no2: round1(num(c.nitrogen_dioxide)),
-    o3: round1(num(c.ozone)),
-    co: round1(num(c.carbon_monoxide)),
-    temperatureC: round1(num(w.temperature_2m)),
-    humidity: round1(num(w.relative_humidity_2m)),
-    windKmh: round1(num(w.wind_speed_10m)),
+    pm25: round1OrNull(num(c.pm2_5)),
+    pm10: round1OrNull(num(c.pm10)),
+    no2: round1OrNull(num(c.nitrogen_dioxide)),
+    o3: round1OrNull(num(c.ozone)),
+    co: round1OrNull(num(c.carbon_monoxide)),
+    temperatureC: round1OrNull(num(w.temperature_2m)),
+    humidity: round1OrNull(num(w.relative_humidity_2m)),
+    windKmh: round1OrNull(num(w.wind_speed_10m)),
   };
 }
 
 /**
  * Converts the two raw Open-Meteo payloads into one compact, validated shape.
  * Forecast hours start at the current local hour.
- * @param {any} air
- * @param {any} [weather]
+ * @param {RawAir} air
+ * @param {RawWeather} [weather]
  * @returns {import('../types.js').Conditions}
  */
 export function normaliseConditions(air, weather) {
@@ -116,7 +118,7 @@ export function normaliseConditions(air, weather) {
     timezone: String(air.timezone ?? 'UTC'),
     observedAt: String(air.current.time),
     current: currentReadings(air, weather),
-    avgPm25: Math.round((hourly.reduce((sum, h) => sum + h.pm25, 0) / hourly.length) * 10) / 10,
+    avgPm25: round1(mean(hourly, (h) => h.pm25)),
     hourly,
   };
 }

@@ -1,0 +1,29 @@
+/* User preferences and output media: reduced motion and the printable checklist. */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  body.print-checklist main > *:not(#results),
+  body.print-checklist #results > *:not(#panel-family),
+  .no-print {
+    display: none !important;
+  }
+  .site-header,
+  .site-footer,
+  .tabs,
+  .results-actions,
+  #panel-chat,
+  .toast {
+    display: none !important;
+  }
+  [role='tabpanel'] {
+    display: block !important;
+  }
+}

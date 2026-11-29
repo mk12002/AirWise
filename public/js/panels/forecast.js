@@ -1,27 +1,11 @@
 import { h, replaceChildren, svg } from '../dom.js';
 import { fmt } from '../labels.js';
+import { pm25Color } from '../shared/airScale.js';
 
 /*
  * The 24-hour forecast: best/worst window pills, an hourly PM2.5 bar chart,
  * and the same data as a table for screen-reader and keyboard users.
  */
-
-/**
- * Bar colour from that hour's PM2.5 using the EPA PM2.5 breakpoints (mirrors
- * src/services/aqi.js). The reported hourly AQI is a 24-hour rolling value, so
- * it hides the within-day swings this chart exists to show.
- */
-/** @type {Array<[number, string]>} */
-const PM25_BANDS = [
-  [9, '#00a651'],
-  [35.4, '#d4a600'],
-  [55.4, '#e86f00'],
-  [125.4, '#d6231f'],
-  [225.4, '#8f3f97'],
-  [Infinity, '#7e0023'],
-];
-/** @param {number} pm25 */
-const colorFor = (pm25) => PM25_BANDS.find(([max]) => pm25 <= max)?.[1] ?? '#7e0023';
 
 const CHART = { width: 720, height: 220, pad: { top: 16, right: 8, bottom: 28, left: 36 } };
 
@@ -125,7 +109,9 @@ function bar(item, i, { slot, y, marker }) {
       y: y(item.pm25),
       width: Math.max(1, slot - 2),
       height: Math.max(0, height - pad.bottom - y(item.pm25)),
-      fill: colorFor(item.pm25),
+      // Colour by that hour's PM2.5: the reported hourly AQI is a 24-hour rolling value that hides
+      // the within-day swings this chart exists to show.
+      fill: pm25Color(item.pm25),
       rx: 2,
     }),
     i % 3 === 0

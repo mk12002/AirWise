@@ -1,14 +1,14 @@
+import { openMeteoUrls } from '../../public/js/shared/airScale.js';
 import { createCoalescingLoader } from './coalesce.js';
 import { normaliseConditions } from './conditions.js';
 import { UpstreamError } from './errors.js';
 import { createHttpClient } from './http.js';
-import { placeFromAddress, placesFromSearch } from './places.js';
+import { liveAirSchema } from '../validation.js';
+import { placeFromReverse, placesFromSearch } from './places.js';
 
 export { FORECAST_HOURS, normaliseConditions } from './conditions.js';
 export { UpstreamError } from './errors.js';
 
-const AIR_URL = 'https://air-quality-api.open-meteo.com/v1/air-quality';
-const WEATHER_URL = 'https://api.open-meteo.com/v1/forecast';
 const GEOCODE_URL = 'https://geocoding-api.open-meteo.com/v1/search';
 /** OpenStreetMap Nominatim, used only to name a device location (Open-Meteo has no reverse geocoding). */
 const REVERSE_URL = 'https://nominatim.openstreetmap.org/reverse';
@@ -31,7 +31,7 @@ const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  * or wait in real time.
  *
  * @param {{fetchImpl?: typeof fetch, timeoutMs?: number,
- *          cache?: {get: (k: string) => any, set: (k: string, v: any) => void}, now?: () => number,
+ *          cache?: {get: (k: string) => unknown, set: (k: string, v: unknown) => void}, now?: () => number,
  *          retryDelayMs?: number, sleep?: (ms: number) => Promise<void>}} [options]
  */
 export function createAirDataClient({
@@ -52,19 +52,16 @@ export function createAirDataClient({
      */
     getConditions(point) {
       return loader.cached(`air:${cell(point)}`, async () => {
-        const coords = `latitude=${point.lat.toFixed(4)}&longitude=${point.lon.toFixed(4)}&timezone=auto&forecast_days=2`;
+        const urls = openMeteoUrls(point);
         // Air quality is essential; weather only adds wind and temperature, so its outage is tolerated.
         const [air, weather] = await Promise.all([
-          http.getJsonWithRetry(
-            `${AIR_URL}?${coords}&current=pm2_5,pm10,us_aqi,nitrogen_dioxide,ozone,carbon_monoxide&hourly=pm2_5,us_aqi`,
-          ),
-          http
-            .getJsonWithRetry(
-              `${WEATHER_URL}?${coords}&current=temperature_2m,relative_humidity_2m,wind_speed_10m&hourly=wind_speed_10m`,
-            )
-            .catch(() => null),
+          http.getJsonWithRetry(urls.air),
+          http.getJsonWithRetry(urls.weather).catch(() => null),
         ]);
-        return normaliseConditions(air, weather);
+        // Upstream data is untrusted too: the same bounded schema as browser-supplied data.
+        const parsed = liveAirSchema.safeParse({ air, weather });
+        if (!parsed.success) throw new UpstreamError(`${new URL(urls.air).host} sent an unexpected payload`);
+        return normaliseConditions(parsed.data.air, parsed.data.weather);
       });
     },
 
@@ -93,7 +90,7 @@ export function createAirDataClient({
  *
  * @param {{http: ReturnType<typeof createHttpClient>, loader: ReturnType<typeof createCoalescingLoader>,
  *          now: () => number, sleep: (ms: number) => Promise<void>}} deps
- * @returns {(point: {lat: number, lon: number}) => Promise<ReturnType<typeof placeFromAddress>>}
+ * @returns {(point: {lat: number, lon: number}) => Promise<ReturnType<typeof placeFromReverse>>}
  */
 function createReverseGeocoder({ http, loader, now, sleep }) {
   /** Next time slot a reverse lookup may use. */
@@ -112,7 +109,7 @@ function createReverseGeocoder({ http, loader, now, sleep }) {
           `${REVERSE_URL}?format=jsonv2&lat=${lat}&lon=${lon}&zoom=10&accept-language=en`,
           { 'user-agent': REVERSE_USER_AGENT },
         );
-        const place = placeFromAddress(/** @type {any} */ (data)?.address);
+        const place = placeFromReverse(data);
         if (!place) throw new UpstreamError('Location could not be named');
         return place;
       });

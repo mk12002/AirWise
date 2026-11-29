@@ -1,4 +1,5 @@
 import { COMMUTE_MODES, COOKING_FUELS, GROUPS, HEATING, OTHER_SOURCES, PHYSICS, VENTILATION } from '../constants.js';
+import { round1 } from '../utils/math.js';
 
 /*
  * Deterministic exposure and emissions model.
@@ -41,9 +42,6 @@ import { COMMUTE_MODES, COOKING_FUELS, GROUPS, HEATING, OTHER_SOURCES, PHYSICS, 
 
 /** @typedef {import('../types.js').Profile} Profile */
 /** @typedef {import('../types.js').Home} Home */
-
-/** @param {number} value */
-const round1 = (value) => Math.round(value * 10) / 10;
 
 /**
  * Purifier CADR averaged over a day in the shared living space, as currently used.

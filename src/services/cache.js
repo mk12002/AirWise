@@ -13,7 +13,7 @@ export class TtlCache {
 
   /**
    * @param {string} key
-   * @returns {any} the cached value, or undefined when missing or expired
+   * @returns {unknown} the cached value, or undefined when missing or expired
    */
   get(key) {
     const entry = this.store.get(key);
@@ -30,7 +30,7 @@ export class TtlCache {
 
   /**
    * @param {string} key
-   * @param {any} value
+   * @param {unknown} value
    */
   set(key, value) {
     this.store.delete(key);

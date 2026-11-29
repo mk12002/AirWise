@@ -1,0 +1,298 @@
+/* Alerts, loading state, the results header, forecast chart, impact card, action toggles and the smog emergency. */
+
+/* Alerts, loading, toast */
+.alert {
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+}
+.alert-error {
+  border: 1.5px solid var(--bad);
+  background: color-mix(in srgb, var(--bad) 8%, var(--surface));
+}
+.loading {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.spinner {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 4px solid var(--border);
+  border-top-color: var(--brand);
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.toast {
+  position: fixed;
+  bottom: 1.5rem;
+  left: 50%;
+  transform: translate(-50%, 200%);
+  background: var(--text);
+  color: var(--bg);
+  padding: 0.75rem 1.25rem;
+  border-radius: 10px;
+  visibility: hidden;
+  transition:
+    transform 0.25s ease,
+    visibility 0.25s;
+}
+.toast.show {
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+
+/* Results */
+.results-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+.results-head h1:focus {
+  outline: none;
+}
+.results-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.aqi-row {
+  display: flex;
+  gap: 1.25rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.aqi-dial {
+  --band: #888;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  border: 10px solid var(--band);
+  display: grid;
+  place-content: center;
+  text-align: center;
+  flex-shrink: 0;
+}
+.aqi-value {
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.aqi-unit {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.band-label {
+  font-weight: 800;
+  font-size: 1.2rem;
+  margin: 0;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+}
+.stat {
+  background: var(--surface-2);
+  border-radius: 10px;
+  padding: 0.5rem 0.75rem;
+}
+.stat dt {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.stat dd {
+  margin: 0;
+  font-weight: 700;
+}
+.kid-card {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--brand) 14%, var(--surface)), var(--surface));
+}
+.kid-message {
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+.kid-emoji {
+  font-size: 2rem;
+  vertical-align: middle;
+}
+
+/* Forecast chart */
+.window-pills {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.pill {
+  margin: 0;
+  padding: 0.4rem 0.8rem;
+  border-radius: 999px;
+  border: 2px solid var(--border);
+}
+.pill-best {
+  border-color: var(--good);
+}
+.pill-worst {
+  border-color: var(--bad);
+  border-style: dashed;
+}
+.chart {
+  width: 100%;
+  height: auto;
+  margin-top: 0.75rem;
+}
+.chart .axis {
+  fill: var(--muted);
+  font-size: 11px;
+}
+.chart .grid {
+  stroke: var(--border);
+  stroke-dasharray: 3 3;
+}
+.chart .best rect {
+  stroke: var(--good);
+  stroke-width: 3;
+}
+.chart .worst rect {
+  stroke: var(--bad);
+  stroke-width: 3;
+  stroke-dasharray: 4 3;
+}
+.table-wrap {
+  overflow-x: auto;
+  max-height: 320px;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.9rem;
+}
+th,
+td {
+  text-align: left;
+  padding: 0.35rem 0.6rem;
+  border-bottom: 1px solid var(--border);
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+
+/* Impact */
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.kpi {
+  background: var(--surface-2);
+  border-radius: 12px;
+  padding: 0.75rem 1rem;
+}
+.kpi-value {
+  font-size: 1.7rem;
+  font-weight: 800;
+  margin: 0;
+  color: var(--brand-strong);
+}
+.kpi-label {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.impact-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.impact-row {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 0.5rem 1rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--border);
+}
+@media (max-width: 600px) {
+  .impact-row {
+    grid-template-columns: 1fr;
+  }
+}
+.impact-who {
+  font-weight: 700;
+  margin: 0;
+}
+.bar-line {
+  display: grid;
+  grid-template-columns: 80px minmax(80px, 1fr) auto;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.15rem 0;
+  font-size: 0.9rem;
+}
+.bar-label {
+  color: var(--muted);
+}
+.meter {
+  display: block;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.meter-fill {
+  --pct: 0%;
+  display: block;
+  height: 100%;
+  width: var(--pct);
+  background: var(--brand);
+  border-radius: 6px;
+}
+.meter-before .meter-fill {
+  background: #d6231f;
+}
+.meter-progress {
+  width: 160px;
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 0.5rem;
+}
+
+.btn-toggle {
+  margin-top: 0.75rem;
+  width: 100%;
+  background: var(--surface);
+  color: var(--brand-strong);
+  border-color: var(--brand);
+}
+.btn-toggle.is-on {
+  background: var(--brand);
+  color: var(--brand-contrast);
+}
+.emergency {
+  border: 2px solid var(--bad);
+  border-radius: 12px;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  background: color-mix(in srgb, var(--bad) 8%, var(--surface));
+}
+.emergency-title {
+  font-weight: 800;
+  margin: 0 0 0.25rem;
+}
+.emergency ol {
+  margin: 0;
+  padding-left: 1.2rem;
+}

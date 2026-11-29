@@ -14,49 +14,58 @@ import {
 
 /**
  * A validated JSON endpoint: the input (query or body) is parsed with `schema`
- * and `run` produces the response body. Declaring routes as data keeps every
- * endpoint on the same validation and error path.
+ * and `run` receives the parsed, typed input. Declaring routes as data keeps
+ * every endpoint on the same validation and error path.
+ * @template {import('zod').ZodType} [S=import('zod').ZodType]
  * @typedef {object} RouteSpec
  * @property {'get' | 'post'} method
  * @property {string} path
- * @property {import('zod').ZodType} schema
+ * @property {S} schema
  * @property {'query' | 'body'} from
  * @property {number} [status]
- * @property {(advisor: Advisor, input: any) => Promise<unknown>} run
+ * @property {(advisor: Advisor, input: import('zod').infer<S>) => Promise<unknown>} run
  */
+
+/**
+ * Declares a route; the generic ties `run`'s input type to the route's schema.
+ * @template {import('zod').ZodType} S
+ * @param {RouteSpec<S>} spec
+ * @returns {RouteSpec}
+ */
+const route = (spec) => /** @type {RouteSpec} */ (/** @type {unknown} */ (spec));
 
 /** @type {RouteSpec[]} */
 const ROUTES = [
-  {
+  route({
     method: 'get',
     path: '/geocode',
     schema: geocodeQuerySchema,
     from: 'query',
     run: async (advisor, { q }) => ({ places: await advisor.searchPlaces(q) }),
-  },
-  {
+  }),
+  route({
     method: 'get',
     path: '/reverse-geocode',
     schema: coordsQuerySchema,
     from: 'query',
     run: async (advisor, point) => ({ place: await advisor.reversePlace(point) }),
-  },
-  {
+  }),
+  route({
     method: 'get',
     path: '/air',
     schema: coordsQuerySchema,
     from: 'query',
     run: async (advisor, point) => ({ conditions: await advisor.getConditions(point) }),
-  },
-  {
+  }),
+  route({
     method: 'post',
     path: '/plan',
     schema: planRequestSchema,
     from: 'body',
     status: 201,
     run: async (advisor, { liveAir, ...profile }) => ({ plan: await advisor.buildPlan(profile, { liveAir }) }),
-  },
-  {
+  }),
+  route({
     method: 'post',
     path: '/simulate',
     schema: simulateRequestSchema,
@@ -64,14 +73,14 @@ const ROUTES = [
     run: async (advisor, { profile, actionIds, liveAir }) => ({
       impact: await advisor.simulate(profile, actionIds, { liveAir }),
     }),
-  },
-  {
+  }),
+  route({
     method: 'post',
     path: '/chat',
     schema: chatRequestSchema,
     from: 'body',
     run: (advisor, { profile, message, history, liveAir }) => advisor.chat(profile, message, history, { liveAir }),
-  },
+  }),
 ];
 
 /**
