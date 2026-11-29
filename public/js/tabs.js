@@ -3,7 +3,6 @@
  * active tab is in the tab order, and panels are linked with aria-controls.
  *
  * @param {HTMLElement} tablist
- * @returns {{select: (id: string) => void}}
  */
 export function setupTabs(tablist) {
   const tabs = /** @type {HTMLElement[]} */ ([...tablist.querySelectorAll('[role="tab"]')]);
@@ -35,11 +34,4 @@ export function setupTabs(tablist) {
       }
     });
   }
-
-  return {
-    select: (id) => {
-      const tab = tabs.find((t) => t.id === id);
-      if (tab) select(tab);
-    },
-  };
 }

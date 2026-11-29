@@ -68,6 +68,27 @@ describe('forecast windows', () => {
   });
 });
 
+describe('action catalogue', () => {
+  it('every action has a valid rule set for a high-exposure household', () => {
+    const smoky = validProfile({
+      home: { cookingFuel: 'biomass', heating: 'wood_coal', purifier: 'one', indoorSmoking: true, incense: true },
+      lifestyle: { outdoorExercise: 'morning', budget: 'high', notes: '' },
+    });
+    const ctx = {
+      profile: smoky,
+      best: { start: 'x', label: '14:00–16:00', pm25: 20, aqi: 70 },
+      air: { avgPm25: 80, exercisePm: 110 },
+    };
+    for (const action of ACTIONS) {
+      assert.equal(typeof action.applies(ctx), 'boolean', `${action.id} applies() returns a boolean`);
+      assert.equal(typeof action.mods(ctx), 'object', `${action.id} mods() returns an object`);
+      assert.ok(action.steps.length > 0 && action.why.length > 10, `${action.id} explains itself`);
+    }
+    const noWindow = { ...ctx, best: null };
+    assert.equal(ACTIONS.find((a) => a.id === 'time_errands').applies(noWindow), false);
+  });
+});
+
 describe('exposure model', () => {
   const { home } = profile();
 

@@ -7,7 +7,10 @@
 
 const KEY = 'airwise.session.v1';
 
-/** @returns {{profile?: object, plan?: object, done?: Record<string, boolean>, chat?: Array, selected?: string[], areaUnit?: string} | null} */
+/**
+ * Last saved session, or null when there is none or storage is unavailable.
+ * @returns {{profile?: object, plan?: object, done?: Record<string, boolean>, chat?: Array, selected?: string[], areaUnit?: string} | null}
+ */
 export function loadSession() {
   try {
     const raw = localStorage.getItem(KEY);
@@ -18,18 +21,11 @@ export function loadSession() {
   }
 }
 
+/** Saves the session; storage failures are ignored (the app keeps working in memory). */
 export function saveSession(session) {
   try {
     localStorage.setItem(KEY, JSON.stringify(session));
   } catch {
     // Quota exceeded or storage disabled: keep working in memory.
-  }
-}
-
-export function clearSession() {
-  try {
-    localStorage.removeItem(KEY);
-  } catch {
-    // Ignore: nothing to clear.
   }
 }

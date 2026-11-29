@@ -9,7 +9,7 @@ cigarette equivalents, CO2) that **Google Gemini explains in plain language**.
 Built for PromptWars Challenge 6: Urban Air Quality Assistant.
 
 [![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
-· 108 tests (incl. end-to-end controller tests) · 99.2% line / 92% branch coverage · 0 TypeScript errors · 0 axe-core WCAG 2.2 AA violations (jsdom + real Chrome, light and dark, colour contrast included) · 0 npm audit vulnerabilities
+· 117 tests (incl. end-to-end controller tests) · 100% line and function coverage, 93% branch · 0 TypeScript errors · 0 axe-core WCAG 2.2 AA violations (jsdom + real Chrome, light and dark, colour contrast included) · 0 npm audit vulnerabilities
 
 | Challenge requirement                                        | How AirWise delivers it                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -94,31 +94,44 @@ unreliable with numbers. So:
 
 ### Project structure
 
+Every module has one job; ESLint keeps functions under 60 lines and complexity under 10.
+
 ```
 server.js                    Entry point (config → air client → Gemini → advisor → app)
 src/
-  app.js                     Express app: Helmet CSP, rate limits, JSON-only API, request ids, error handler
+  app.js                     Express composition: security, request context, rate limits, routes, errors
   config.js                  Env parsing with safe defaults
-  constants.js               Emission factors, ventilation, sources, breathing rates
-  validation.js              Zod schemas for profile, chat, query strings
-  routes/api.js              /health, /geocode, /reverse-geocode, /air, /plan, /simulate, /chat
+  constants.js               Emission factors, ventilation, sources, breathing rates, health constants
+  types.js                   Shared JSDoc domain types (profile inferred from the Zod schema)
+  validation.js              Zod schemas: profile, live air data, chat, simulate, query strings
+  middleware/                security.js (CSP + Trusted Types), requestContext.js, rateLimits.js, errorHandler.js
+  routes/api.js              Declarative, validated routes: /health /geocode /reverse-geocode /air /plan /simulate /chat
   services/
-    airData.js               Open-Meteo + Nominatim client, retry, coalescing, normalisation
-    aqi.js                   EPA PM2.5 → AQI, bands, kid messages
-    windows.js               Cleanest / worst daytime windows
+    advisor.js               Orchestration: analysis → AI wording → plan; what-if; chat
+    aiWriter.js              The only Gemini caller: two parallel structured calls + chat, template-safe
+    planAssembly.js          Pillars, family content and the API plan shape
+    impact.js                Whole-plan impact, WHO multiples, AQLI life expectancy
+    actionCatalogue.js       The 24 actions (data): when each applies and which model mods it represents
+    actions.js               Action evaluation, ranking and mod merging
     exposure.js              Indoor mass balance, personal exposure, dose, CO2
-    actions.js               Action catalogue, evaluation, mod merging
-    advisor.js               Orchestration, AI merge, impact summary, cache
+    conditions.js            Open-Meteo payload normalisation
+    airData.js               Air, weather and place client (Open-Meteo + Nominatim)
+    http.js, coalesce.js     Upstream JSON with timeout + retry; cache with request coalescing
+    places.js, windows.js    Place mapping; cleanest / worst daytime windows
+    aqi.js                   EPA PM2.5 → AQI, bands, kid messages, emergency steps
     prompts.js               System prompts + tagged, injection-safe prompt builders
     geminiSchemas.js         Response JSON schemas + lenient Zod parsers
-    gemini.js                Gemini client (timeout, retry on 429/503)
+    gemini.js                Gemini client (per-attempt deadline, retry, fallback model)
     fallback.js              Template wording when AI is unavailable
+    cache.js, errors.js      TTL/LRU cache; UpstreamError
 public/
   index.html, css/styles.css
-  js/main.js                 Controller (state, events, persistence)
-  js/render.js, panels/*     Air card, forecast chart, impact, pillars, family, community, chat
-  js/form.js, tabs.js, dom.js, api.js, storage.js, labels.js
-tests/                       node:test suites (model, advisor, API, UI + axe, Gemini, support)
+  js/main.js                 Entry: wires controls to controller modules, restores the session
+  js/controller/             state, location, plan, simulate (what-if), chat, views
+  js/panels/                 air, forecast, impact, actions, pillars, family, chat
+  js/render.js, form.js, tabs.js, dom.js, api.js, storage.js, labels.js
+tests/                       node:test suites: model, advisor, API, Gemini, support, UI + axe, browser units,
+                             end-to-end controller
 docs/methodology.md          Model equations, constants and sources
 ```
 
@@ -151,7 +164,7 @@ only the wording is generic.
 npm run check   # lint + format + typecheck + tests with coverage gates + npm audit
 ```
 
-- **Testing**: 108 tests in 8 suites:
+- **Testing**: 117 tests in 9 suites:
   - **Model**: exposure physics (mass balance, purifier zones, the condition under which sealing helps), AQI
     breakpoints, forecast windows, action rules and budget filters.
   - **Advisor**: AI merge, partial and total AI failure, the what-if simulator, WHO/AQLI framing, emergency mode,
@@ -161,8 +174,9 @@ npm run check   # lint + format + typecheck + tests with coverage gates + npm au
   - **UI**: rendering, XSS, `lang` attributes, toggles and keyboard tabs in jsdom.
   - **End-to-end controller tests**: the real `index.html` and `main.js` run in jsdom against the real advisor,
     covering search, geolocation with place naming, m²/sq ft conversion, outage retry, the browser air-data fallback, plan, what-if, checklist, print, copy, chat, errors and session restore.
+  - **Browser units**: storage resilience, the direct Open-Meteo fallback, impact chips and DOM helpers.
 
-  Coverage gates are 95% lines, 85% branches and 95% functions; current figures are 99.2%, 92% and 98%.
+  Coverage gates are 99% lines, 90% branches and 99% functions; current figures are 100%, 93% and 100%.
 
 - **Accessibility**: axe-core audits the form and every rendered panel against WCAG 2.2 AA in the test suite. They
   were also audited in real Chrome in light and dark themes with colour contrast enabled, with 0 violations. The page
@@ -170,9 +184,9 @@ npm run check   # lint + format + typecheck + tests with coverage gates + npm au
   live regions for chat, status and impact recalculation, an error summary that links to each field, a chart with a
   text alternative plus a data table, `lang` on AI text in other languages, 44 px touch targets, visible focus, dark
   mode, reduced-motion support and a print stylesheet.
-- **Security**: see [SECURITY.md](SECURITY.md). It covers the strict CSP, the server-only key, text-node rendering,
-  tagged untrusted input, schema-constrained AI output, enum-only language selection, rate limits, and no stored
-  personal data.
+- **Security**: see [SECURITY.md](SECURITY.md). It covers the strict CSP with Trusted Types, the server-only key,
+  text-node rendering, tagged untrusted input, schema-constrained AI output, bounded validation of browser-supplied
+  air data, enum-only language selection, rate limits, no stored personal data, and CodeQL + Dependabot in CI.
 - **Efficiency**: two parallel AI calls, a model fallback within a fixed deadline, coalesced concurrent upstream
   requests, cached air data and plans, a debounced what-if simulator with no AI cost, compression, and a
   dependency-free frontend (no framework, no build step).

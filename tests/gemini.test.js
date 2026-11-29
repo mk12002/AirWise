@@ -24,6 +24,14 @@ const build = (client, extra = {}) =>
   createGeminiClient({ apiKey: 'k', model: 'gemini-test', timeoutMs: 5000, client, sleep: async () => {}, ...extra });
 
 describe('Gemini client', () => {
+  it('waits for real between retries by default', async () => {
+    const sdk = fakeSdk(overloaded(), '{"ok":1}');
+    const client = createGeminiClient({ apiKey: 'k', model: 'gemini-test', timeoutMs: 5000, client: sdk });
+    const started = Date.now();
+    assert.deepEqual(await client.generateJson(request), { ok: 1 });
+    assert.ok(Date.now() - started >= 400, 'backs off before retrying');
+  });
+
   it('sends structured-output config and parses JSON', async () => {
     const sdk = fakeSdk('{"ok":true}');
     const result = await build(sdk, { thinkingLevel: 'LOW' }).generateJson(request);

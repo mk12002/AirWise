@@ -155,6 +155,20 @@ describe('controller (main.js in jsdom)', () => {
     assert.match($('place-selected').textContent, /Selected: Lahore, Punjab, Pakistan/);
   });
 
+  it('handles single, empty and failed place searches', async () => {
+    const lahore = { name: 'Lahore', region: 'Punjab, Pakistan', countryCode: 'PK', lat: 31.5, lon: 74.3 };
+    failNext = { status: 200, body: { places: [lahore] } };
+    $('place-search').click();
+    await waitFor(() => assert.equal($('place-results').children.length, 0, 'a single match is chosen directly'));
+    assert.match($('place-selected').textContent, /Lahore, Punjab, Pakistan/);
+    failNext = { status: 200, body: { places: [] } };
+    $('place-search').click();
+    await waitFor(() => assert.match($('place-results').textContent, /No matches/));
+    failNext = { status: 500, body: { error: 'Search is down' } };
+    $('place-search').click();
+    await waitFor(() => assert.match($('place-results').textContent, /Search is down/));
+  });
+
   it('shows the purifier CADR field only when there is a purifier', () => {
     const select = $('purifier');
     select.value = 'one';
@@ -191,6 +205,15 @@ describe('controller (main.js in jsdom)', () => {
     assert.equal($('impact-card').querySelector('.kpi-value').textContent, initial, 'full plan needs no request');
   });
 
+  it('tells the family when the impact cannot be recalculated', async () => {
+    const toggle = $('panel-indoor').querySelector('[data-action]');
+    failNext = { status: 500, body: { error: 'Simulator offline' } };
+    toggle.click();
+    await waitFor(() => assert.match($('toast').textContent, /Could not update the impact: Simulator offline/), 3000);
+    toggle.click();
+    await waitFor(() => assert.equal(toggle.getAttribute('aria-pressed'), 'true'));
+  });
+
   it('ticks checklist items, persists them and prints', async () => {
     const box = $('panel-family').querySelector('input[type="checkbox"]');
     box.checked = true;
@@ -207,6 +230,14 @@ describe('controller (main.js in jsdom)', () => {
     $('panel-community').querySelector('.share button').click();
     await waitFor(() => assert.match(copied[0], /Air alert for Lahore/));
     await waitFor(() => assert.match($('toast').textContent, /Copied/));
+    const { clipboard } = dom.window.navigator;
+    const original = clipboard.writeText;
+    clipboard.writeText = async () => {
+      throw new Error('denied');
+    };
+    $('panel-community').querySelector('.share button').click();
+    await waitFor(() => assert.match($('toast').textContent, /Copy failed/));
+    clipboard.writeText = original;
   });
 
   it('answers chat questions and offers follow-ups', async () => {

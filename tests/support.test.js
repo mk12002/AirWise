@@ -37,6 +37,23 @@ describe('config', () => {
 });
 
 describe('structured logger', () => {
+  it('writes to stdout by default, and the silent logger discards everything', () => {
+    const lines = [];
+    const original = process.stdout.write;
+    process.stdout.write = (chunk) => {
+      lines.push(String(chunk));
+      return true;
+    };
+    try {
+      createLogger().info('hello');
+    } finally {
+      process.stdout.write = original;
+    }
+    assert.match(lines[0], /"message":"hello"/);
+    assert.ok(lines[0].endsWith('\n'));
+    assert.equal(silentLogger.warn('x', {}), undefined);
+  });
+
   it('writes one JSON line per entry', () => {
     const lines = [];
     const logger = createLogger({ write: (line) => lines.push(JSON.parse(line)), now: () => new Date(0) });
