@@ -4,9 +4,13 @@ import { GoogleGenAI } from '@google/genai';
 const RETRYABLE_STATUSES = new Set([429, 500, 503]);
 const RETRY_DELAY_MS = 500;
 
+/** @param {number} ms */
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** True for transient Gemini failures such as "503 model overloaded" or an attempt timing out. */
+/**
+ * True for transient Gemini failures such as "503 model overloaded" or an attempt timing out.
+ * @param {any} error
+ */
 export function isRetryable(error) {
   const status = Number(error?.status ?? error?.code);
   return (
@@ -28,7 +32,8 @@ export function isRetryable(error) {
  * different model before it degrades to templates.
  *
  * @param {{apiKey: string, model: string, fallbackModel?: string, timeoutMs: number, thinkingLevel?: string,
- *          maxAttempts?: number, sleep?: (ms: number) => Promise<void>, client?: object}} options
+ *          maxAttempts?: number, sleep?: (ms: number) => Promise<void>,
+ *          client?: {models: {generateContent: (request: any) => Promise<{text?: string}>}}}} options
  *   `thinkingLevel` (MINIMAL | LOW | MEDIUM | HIGH) trades reasoning depth for
  *   latency. `client` and `sleep` are injectable for tests.
  */

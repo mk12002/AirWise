@@ -14,14 +14,28 @@ import {
 // eslint-disable-next-line no-control-regex
 const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
 
-/** Trimmed, control-character-free string with a length cap. */
+/**
+ * Trimmed, control-character-free string with a length cap.
+ * @param {number} max
+ * @param {number} [min]
+ */
 export const cleanText = (max, min = 0) =>
   z
     .string()
     .transform((s) => s.replace(CONTROL_CHARS, '').trim())
     .pipe(z.string().min(min).max(max));
 
-const keysOf = (obj) => /** @type {[string, ...string[]]} */ (Object.keys(obj));
+/**
+ * Keys of a constant table as a non-empty tuple, so `z.enum` keeps the literal key types.
+ * @template {Record<string, unknown>} T
+ * @param {T} obj
+ * @returns {[keyof T & string, ...(keyof T & string)[]]}
+ */
+const keysOf = (obj) => /** @type {[keyof T & string, ...(keyof T & string)[]]} */ (Object.keys(obj));
+/**
+ * @param {number} min
+ * @param {number} max
+ */
 const int = (min, max) => z.number().int().min(min).max(max);
 
 export const locationSchema = z.strictObject({
@@ -74,9 +88,18 @@ export const coordsQuerySchema = z.strictObject({
 
 export const geocodeQuerySchema = z.strictObject({ q: cleanText(80, 2) });
 
-/** Nullable bounded reading, as Open-Meteo sends them. */
+/**
+ * Nullable bounded reading, as Open-Meteo sends them.
+ * @param {number} min
+ * @param {number} max
+ */
 const reading = (min, max) => z.number().min(min).max(max).nullable().optional();
 const hourStamp = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
+/**
+ * Hourly series of bounded, nullable readings (at most four days).
+ * @param {number} min
+ * @param {number} max
+ */
 const series = (min, max) => z.array(z.number().min(min).max(max).nullable()).max(96);
 
 /**

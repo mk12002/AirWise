@@ -19,7 +19,15 @@ import { CHAT_SYSTEM, PLAN_SYSTEM, buildActionsPrompt, buildChatPrompt, buildFam
  * @param {{ai: ReturnType<import('./gemini.js').createGeminiClient> | null, logger?: typeof silentLogger}} deps
  */
 export function createAiWriter({ ai, logger = silentLogger }) {
-  /** One structured plan call; any failure resolves to null (template fallback). */
+  /**
+   * One structured plan call; any failure resolves to null (template fallback).
+   * @template T
+   * @param {NonNullable<typeof ai>} client
+   * @param {string} label
+   * @param {{prompt: string, schema: object}} request
+   * @param {import('zod').ZodType<T>} parser
+   * @returns {Promise<T | null>}
+   */
   async function ask(client, label, request, parser) {
     try {
       return parser.parse(await client.generateJson({ system: PLAN_SYSTEM, temperature: 0.6, ...request }));

@@ -10,6 +10,12 @@
 /** @typedef {Profile['home']} Home */
 /** @typedef {import('zod').infer<typeof import('./validation.js').liveAirSchema>} LiveAir */
 
+/** @typedef {keyof typeof import('./constants.js').COMMUTE_MODES} CommuteMode */
+/** @typedef {keyof typeof import('./constants.js').COOKING_FUELS} CookingFuel */
+/** @typedef {keyof typeof import('./constants.js').HEATING} Heating */
+/** @typedef {keyof typeof import('./constants.js').VENTILATION} Ventilation */
+/** @typedef {keyof typeof import('./constants.js').LANGUAGES} Language */
+
 /** @typedef {'free' | 'low' | 'medium' | 'high'} BudgetTier */
 /** @typedef {'adult' | 'child' | 'elderly'} GroupId */
 /** @typedef {'routine' | 'indoor' | 'swap'} PillarId */
@@ -44,6 +50,17 @@
 
 /** @typedef {{best: ForecastWindow | null, worst: ForecastWindow | null, spreadPct: number}} Windows */
 
+/**
+ * One person's time-weighted exposure.
+ * @typedef {{meanUgM3: number, doseUg: number, cigarettesPerDay: number}} PersonExposure
+ */
+/** @typedef {PersonExposure & {count: number}} GroupExposure */
+/**
+ * Model output for the whole household. `groups` holds only the groups present.
+ * @typedef {{indoor: {living: number, bedroom: number}, groups: Record<string, GroupExposure>, totalDoseUg: number}}
+ *   HouseholdExposure
+ */
+
 /** Outdoor air inputs to the exposure model. */
 /** @typedef {{avgPm25: number, exercisePm: number}} AirSummary */
 
@@ -55,7 +72,7 @@
 /**
  * Computed before/after metrics for one action or scenario.
  * @typedef {object} ActionMetrics
- * @property {string} group              household group that benefits most
+ * @property {GroupId} group             household group that benefits most
  * @property {number} beforeUgM3
  * @property {number} afterUgM3
  * @property {number} pctReduction
@@ -80,6 +97,26 @@
 /**
  * The shared analysis behind a plan, what-if run or chat answer.
  * @typedef {{conditions: Conditions, windows: Windows, air: AirSummary, actions: EvaluatedAction[]}} Analysis
+ */
+
+/** Everything the plan prompts and templates read. */
+/** @typedef {Analysis & {profile: Profile}} PlanInput */
+
+/** @typedef {{role: string, text?: string}} ChatTurn */
+/** A chat question in the context of the family's analysis. */
+/** @typedef {PlanInput & {message: string, history: ChatTurn[]}} ChatInput */
+
+/**
+ * Gemini's (validated) plan wording; any part may be missing, in which case templates fill it.
+ * @typedef {object} AiPlan
+ * @property {string} [headline]
+ * @property {string} [summary]
+ * @property {string} [kidAlert]
+ * @property {Array<{who: string, time: string, task: string}>} [checklist]
+ * @property {Array<{kind: string, title: string, detail: string}>} [community]
+ * @property {Array<{group: string, note: string}>} [healthNotes]
+ * @property {Array<{id: string, priority: string, why: string, tip: string}>} actions
+ * @property {{actions: string, family: string}} lang
  */
 
 export {};

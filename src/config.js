@@ -7,6 +7,10 @@ const THINKING_LEVELS = new Set(['MINIMAL', 'LOW', 'MEDIUM', 'HIGH']);
  * @param {NodeJS.ProcessEnv} [env]
  */
 export function loadConfig(env = process.env) {
+  /**
+   * @param {string | undefined} value
+   * @param {number} fallback
+   */
   const positiveInt = (value, fallback) => {
     const parsed = Number.parseInt(value ?? '', 10);
     return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;

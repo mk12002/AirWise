@@ -45,8 +45,11 @@ export function createAdvisor({ airData, ai = null, logger = silentLogger, cache
   }
 
   return {
+    /** @param {{lat: number, lon: number}} coords */
     getConditions: (coords) => airData.getConditions(coords),
+    /** @param {string} query */
     searchPlaces: (query) => airData.searchPlaces(query),
+    /** @param {{lat: number, lon: number}} point */
     reversePlace: (point) => airData.reversePlace(point),
 
     /**
@@ -101,7 +104,10 @@ export function createAdvisor({ airData, ai = null, logger = silentLogger, cache
   };
 }
 
-/** Stable hash of the profile, so the cache never stores raw personal input as a key. */
+/**
+ * Stable hash of the profile, so the cache never stores raw personal input as a key.
+ * @param {unknown} value
+ */
 function digest(value) {
   return createHash('sha256').update(JSON.stringify(value)).digest('base64url').slice(0, 22);
 }

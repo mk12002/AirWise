@@ -30,7 +30,10 @@ export function createCoalescingLoader(cache) {
     return promise;
   }
 
-  /** True when `key` is cached or already being fetched (no new upstream call needed). */
+  /**
+   * True when `key` is cached or already being fetched (no new upstream call needed).
+   * @param {string} key
+   */
   const isShared = (key) => Boolean(cache?.get(key)) || inflight.has(key);
 
   return { cached, isShared };

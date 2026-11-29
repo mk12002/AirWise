@@ -19,7 +19,9 @@ const REVERSE_MAX_WAIT_MS = 3000;
 const REVERSE_USER_AGENT = 'clean-air-assistant/1.0 (open-source demo)';
 
 /** ~1 km grid cell key: nearby requests share cache entries, and finer location never leaves the server. */
+/** @param {{lat: number, lon: number}} point */
 const cell = ({ lat, lon }) => `${lat.toFixed(2)},${lon.toFixed(2)}`;
+/** @param {number} ms */
 const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
@@ -110,7 +112,7 @@ function createReverseGeocoder({ http, loader, now, sleep }) {
           `${REVERSE_URL}?format=jsonv2&lat=${lat}&lon=${lon}&zoom=10&accept-language=en`,
           { 'user-agent': REVERSE_USER_AGENT },
         );
-        const place = placeFromAddress(data?.address);
+        const place = placeFromAddress(/** @type {any} */ (data)?.address);
         if (!place) throw new UpstreamError('Location could not be named');
         return place;
       });

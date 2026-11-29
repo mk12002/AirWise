@@ -14,14 +14,17 @@ const COUNTRY_CODE = /^[A-Z]{2}$/;
 export function placesFromSearch(data) {
   const results = Array.isArray(/** @type {any} */ (data)?.results) ? /** @type {any} */ (data).results : [];
   return results
-    .map((place) => ({
+    .map((/** @type {any} */ place) => ({
       name: String(place.name ?? '').slice(0, 80),
       region: [place.admin1, place.country].filter(Boolean).join(', ').slice(0, 120),
       countryCode: COUNTRY_CODE.test(place.country_code ?? '') ? place.country_code : undefined,
       lat: Number(place.latitude),
       lon: Number(place.longitude),
     }))
-    .filter((p) => p.name && Number.isFinite(p.lat) && Number.isFinite(p.lon));
+    .filter(
+      (/** @type {{name: string, lat: number, lon: number}} */ p) =>
+        p.name && Number.isFinite(p.lat) && Number.isFinite(p.lon),
+    );
 }
 
 /**

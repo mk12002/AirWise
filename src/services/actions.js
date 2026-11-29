@@ -11,16 +11,19 @@ export { ACTIONS, PILLARS, transitAlternative } from './actionCatalogue.js';
 
 /** @typedef {import('../types.js').ActionContext} Ctx */
 
+/** @typedef {import('./exposure.js').Mods} Mods */
+/** @typedef {import('../types.js').ActionMetrics} ActionMetrics */
+
+/** @param {import('../types.js').BudgetTier} tier */
 const tierRank = (tier) => BUDGET_TIERS.indexOf(tier);
+/** @param {number} value */
 const round1 = (value) => Math.round(value * 10) / 10;
 
 /**
  * Evaluates every applicable, affordable action against the model.
  *
  * @param {Ctx} ctx
- * @returns {Array<{id: string, pillar: string, tier: string, title: string, steps: string[], why: string,
- *   mods: object, metrics: {group: string, beforeUgM3: number, afterUgM3: number, pctReduction: number,
- *   doseSavedUgPerDay: number, co2KgPerMonth: number}, score: number}>}
+ * @returns {import('../types.js').EvaluatedAction[]}
  */
 export function evaluateActions(ctx) {
   const { profile, air } = ctx;
@@ -44,16 +47,33 @@ export function evaluateActions(ctx) {
   return results.sort((a, b) => b.score - a.score);
 }
 
+/**
+ * @param {number} before
+ * @param {number} after
+ */
 const pct = (before, after) => (before > 0 ? round1(((before - after) / before) * 100) : 0);
+
+/**
+ * Inputs shared by every before/after comparison.
+ * @typedef {{profile: import('../types.js').Profile, air: import('../types.js').AirSummary,
+ *            baseline: import('../types.js').HouseholdExposure, baseCo2: number,
+ *            focus: import('../types.js').GroupId}} Baseline
+ */
 
 /**
  * Before/after metrics for one set of mods, reported for the household member
  * who benefits most (ties go to the most vulnerable, `focus`).
+ * @param {Baseline} baselineCtx
+ * @param {Mods} mods
+ * @returns {ActionMetrics}
  */
 export function measure({ profile, air, baseline, baseCo2, focus }, mods) {
   const after = householdExposure(profile, air, mods);
+  /** @param {string} id */
   const gain = (id) => pct(baseline.groups[id].meanUgM3, after.groups[id].meanUgM3);
-  const group = Object.keys(baseline.groups).reduce((best, id) => (gain(id) > gain(best) + 0.05 ? id : best), focus);
+  const group = /** @type {import('../types.js').GroupId} */ (
+    Object.keys(baseline.groups).reduce((best, id) => (gain(id) > gain(best) + 0.05 ? id : best), focus)
+  );
   const before = baseline.groups[group];
   const now = after.groups[group];
   return {
@@ -66,7 +86,10 @@ export function measure({ profile, air, baseline, baseCo2, focus }, mods) {
   };
 }
 
-/** Rules for merging mods from several actions into one "whole plan" scenario. */
+/**
+ * Rules for merging numeric mods from several actions into one "whole plan" scenario.
+ * @type {Record<string, (a: number, b: number) => number>}
+ */
 const MERGE = {
   bedroomCadr: Math.max,
   homeCadrExtra: Math.max,
@@ -76,15 +99,23 @@ const MERGE = {
   carpoolShare: Math.max,
   kwhSavedPerDay: Math.max,
 };
+/** @type {(a: import('../types.js').CookingFuel, b: import('../types.js').CookingFuel) => import('../types.js').CookingFuel} */
 const cleanerFuel = (a, b) => (COOKING_FUELS[a].pm25Increment <= COOKING_FUELS[b].pm25Increment ? a : b);
+/** @type {(a: import('../types.js').Heating, b: import('../types.js').Heating) => import('../types.js').Heating} */
 const cleanerHeat = (a, b) => (HEATING[a].pm25Increment <= HEATING[b].pm25Increment ? a : b);
+/** @type {(a: import('../types.js').CommuteMode, b: import('../types.js').CommuteMode) => import('../types.js').CommuteMode} */
 const lowerCo2Mode = (a, b) => (COMMUTE_MODES[a].co2PerKm <= COMMUTE_MODES[b].co2PerKm ? a : b);
 
-/** Combines the mods of several actions, keeping the strongest of each kind. */
+/**
+ * Combines the mods of several actions, keeping the strongest of each kind.
+ * @param {Mods[]} modsList
+ * @returns {Mods}
+ */
 export function mergeMods(modsList) {
+  /** @type {Record<string, any>} */
   const merged = {};
   for (const mods of modsList) {
-    for (const [key, value] of Object.entries(mods)) {
+    for (const [key, value] of /** @type {Array<[string, any]>} */ (Object.entries(mods))) {
       if (merged[key] === undefined) merged[key] = value;
       else if (MERGE[key]) merged[key] = MERGE[key](merged[key], value);
       else if (key === 'cookingFuel') merged[key] = cleanerFuel(merged[key], value);

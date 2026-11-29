@@ -12,6 +12,7 @@ export const COMMUNITY_KINDS = Object.freeze(['carpool', 'initiative', 'alert', 
 export const HEALTH_GROUPS = Object.freeze(['children', 'elderly', 'respiratory', 'pregnant', 'adults']);
 export const PRIORITIES = Object.freeze(['high', 'medium', 'low']);
 
+/** @param {number} maxLength */
 const str = (maxLength) => ({ type: 'string', maxLength });
 
 /**
@@ -96,14 +97,26 @@ export const CHAT_RESPONSE_SCHEMA = {
 // eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
 
-/** Lenient string: coerces, strips control chars, truncates. */
+/**
+ * Lenient string: coerces, strips control chars, truncates.
+ * @param {number} max
+ */
 const text = (max) =>
   z.unknown().transform((v) => (typeof v === 'string' ? v.replace(CONTROL, '').trim().slice(0, max) : ''));
 
-/** True when a parsed item is an empty string or lacks any `required` field. */
+/**
+ * True when a parsed item is an empty string or lacks any `required` field.
+ * @param {any} data
+ * @param {string[]} required
+ */
 const isBlank = (data, required) => (typeof data === 'string' ? data === '' : required.some((key) => !data[key]));
 
-/** Keeps array items that parse and have their required text, dropping the rest. */
+/**
+ * Keeps array items that parse and have their required text, dropping the rest.
+ * @param {z.ZodType} item
+ * @param {number} max
+ * @param {string[]} [required]
+ */
 const listOf = (item, max, required = []) =>
   z
     .unknown()
@@ -116,6 +129,7 @@ const listOf = (item, max, required = []) =>
         .slice(0, max),
     );
 
+/** @param {readonly string[]} values */
 const oneOf = (values) => z.enum(/** @type {[string, ...string[]]} */ ([...values]));
 
 export const aiActionsParser = z.object({

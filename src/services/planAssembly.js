@@ -13,14 +13,22 @@ import { computeImpact } from './impact.js';
 
 /** Maximum actions shown per pillar (keeps the plan focused and the prompt small). */
 const PER_PILLAR = 6;
+/** @type {Record<string, number>} */
 const PRIORITY_ORDER = { high: 0, medium: 1, low: 2 };
 
-/** Top actions per pillar by computed score. */
+/**
+ * Top actions per pillar by computed score.
+ * @param {import('../types.js').EvaluatedAction[]} evaluated sorted by score, best first
+ */
 export function selectActions(evaluated) {
   return Object.keys(PILLARS).flatMap((pillar) => evaluated.filter((a) => a.pillar === pillar).slice(0, PER_PILLAR));
 }
 
-/** Actions with AI (or template) wording, grouped by pillar and sorted by priority. */
+/**
+ * Actions with AI (or template) wording, grouped by pillar and sorted by priority.
+ * @param {import('../types.js').EvaluatedAction[]} actions
+ * @param {import('../types.js').AiPlan['actions']} [aiActions]
+ */
 export function buildPillars(actions, aiActions = []) {
   const aiById = new Map(aiActions.map((a) => [a.id, a]));
   const enriched = actions.map((action) => {
@@ -40,6 +48,7 @@ export function buildPillars(actions, aiActions = []) {
     };
   });
 
+  /** @type {Record<string, typeof enriched>} */
   const pillars = {};
   for (const pillar of Object.keys(PILLARS)) {
     pillars[pillar] = enriched
@@ -49,9 +58,17 @@ export function buildPillars(actions, aiActions = []) {
   return pillars;
 }
 
+/**
+ * @template T
+ * @param {T[]} items
+ */
 const withIds = (items) => items.map((item, i) => ({ id: `task-${i + 1}`, ...item }));
 
-/** Intro, kid alert, checklist, community and health content: AI when usable, templates otherwise. */
+/**
+ * Intro, kid alert, checklist, community and health content: AI when usable, templates otherwise.
+ * @param {import('../types.js').PlanInput} input
+ * @param {Partial<import('../types.js').AiPlan>} [ai]
+ */
 function familyContent({ profile, conditions, windows, actions }, ai = {}) {
   const intro = templateIntro({ profile, conditions, windows });
   return {
@@ -65,13 +82,23 @@ function familyContent({ profile, conditions, windows, actions }, ai = {}) {
 }
 
 /** The AI list when it has enough items to be useful; otherwise undefined, so the template is used. */
+/**
+ * @template T
+ * @param {T[] | undefined} list
+ * @param {number} min
+ * @returns {T[] | undefined}
+ */
 const atLeast = (list, min) => (Array.isArray(list) && list.length >= min ? list : undefined);
 
-/** Combines the computed analysis with (optional) AI wording into the response. */
+/**
+ * Combines the computed analysis with (optional) AI wording into the response.
+ * @param {{profile: import('../types.js').Profile, analysis: import('../types.js').Analysis, aiPlan: import('../types.js').AiPlan | null,
+ *          model: string | null | undefined, now?: Date}} input
+ */
 export function assemblePlan({ profile, analysis, aiPlan, model, now = new Date() }) {
   const { conditions, windows, air, actions } = analysis;
   const band = aqiBand(conditions.current.aqi);
-  const { kidAlert, ...family } = familyContent({ profile, conditions, windows, actions }, aiPlan ?? {});
+  const { kidAlert, ...family } = familyContent({ profile, ...analysis }, aiPlan ?? {});
   return {
     id: randomUUID(),
     generatedAt: now.toISOString(),

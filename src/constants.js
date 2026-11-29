@@ -55,9 +55,9 @@ export const OTHER_SOURCES = Object.freeze({
   smoking: { label: 'Indoor smoking', pm25Increment: 30 },
 });
 
-export const BUDGET_TIERS = Object.freeze(['free', 'low', 'medium', 'high']);
-export const EXERCISE_TIMES = Object.freeze(['none', 'morning', 'evening', 'flexible']);
-export const PURIFIER_OPTIONS = Object.freeze(['none', 'one', 'multiple']);
+export const BUDGET_TIERS = Object.freeze(/** @type {const} */ (['free', 'low', 'medium', 'high']));
+export const EXERCISE_TIMES = Object.freeze(/** @type {const} */ (['none', 'morning', 'evening', 'flexible']));
+export const PURIFIER_OPTIONS = Object.freeze(/** @type {const} */ (['none', 'one', 'multiple']));
 
 /** Local hours each preference maps to when looking up the forecast. */
 export const EXERCISE_HOURS = Object.freeze({ morning: [6, 9], evening: [17, 20] });

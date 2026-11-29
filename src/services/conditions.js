@@ -10,20 +10,31 @@ import { UpstreamError } from './errors.js';
 /** Hours of forecast kept for charts and timing (next 24 h from now). */
 export const FORECAST_HOURS = 24;
 
+/** @param {number} value */
 const round1 = (value) => (Number.isFinite(value) ? Math.round(value * 10) / 10 : null);
 
-/** Number or NaN; unlike `Number()`, missing values never become 0. */
+/**
+ * Number or NaN; unlike `Number()`, missing values never become 0.
+ * @param {unknown} value
+ */
 const num = (value) => (value === null || value === undefined || value === '' ? Number.NaN : Number(value));
 
-/** Hourly wind speed by timestamp (empty when the weather feed is missing). */
+/**
+ * Hourly wind speed by timestamp (empty when the weather feed is missing).
+ * @param {any} weather raw Open-Meteo forecast payload, or null
+ * @returns {Map<string, unknown>}
+ */
 function windByTime(weather) {
   const times = weather?.hourly?.time ?? [];
   const speeds = weather?.hourly?.wind_speed_10m ?? [];
-  return new Map(times.map((t, i) => [t, speeds[i]]));
+  return new Map(times.map((/** @type {string} */ t, /** @type {number} */ i) => [t, speeds[i]]));
 }
 
 /**
  * One forecast hour, or null when PM2.5 is missing for it.
+ * @param {any} air raw Open-Meteo air-quality payload
+ * @param {Map<string, unknown>} wind
+ * @param {number} i
  * @returns {import('../types.js').HourlyPoint | null}
  */
 function hourAt(air, wind, i) {
@@ -42,6 +53,8 @@ function hourAt(air, wind, i) {
 
 /**
  * Aligned hourly series starting at the current local hour.
+ * @param {any} air
+ * @param {any} weather
  * @returns {import('../types.js').HourlyPoint[]}
  */
 function extractHourly(air, weather) {
@@ -50,7 +63,7 @@ function extractHourly(air, weather) {
   const wind = windByTime(weather);
   const start = Math.max(
     0,
-    times.findIndex((t) => t.slice(0, 13) >= nowHour),
+    times.findIndex((/** @type {string} */ t) => t.slice(0, 13) >= nowHour),
   );
   const hourly = [];
   for (let i = start; i < times.length && hourly.length < FORECAST_HOURS; i += 1) {
@@ -60,7 +73,11 @@ function extractHourly(air, weather) {
   return hourly;
 }
 
-/** Current pollutant and weather readings (null when the provider omits one). */
+/**
+ * Current pollutant and weather readings (null when the provider omits one).
+ * @param {any} air
+ * @param {any} weather
+ */
 function currentReadings(air, weather) {
   const c = air.current;
   const w = weather?.current ?? {};

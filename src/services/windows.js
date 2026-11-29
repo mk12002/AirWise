@@ -4,13 +4,19 @@ import { EXERCISE_HOURS } from '../constants.js';
 const DAY_START = 6;
 const DAY_END = 21;
 
+/** @param {Array<{pm25: number}>} items */
 const avg = (items) => items.reduce((sum, h) => sum + h.pm25, 0) / items.length;
+/** @param {number} value */
 const round1 = (value) => Math.round(value * 10) / 10;
 
-/** "07:00" style label for an hourly entry, extended by `length` hours. */
+/**
+ * "07:00–09:00" style window for a contiguous slice of forecast hours.
+ * @param {import('../types.js').HourlyPoint[]} slice
+ * @returns {import('../types.js').ForecastWindow}
+ */
 function windowOf(slice) {
   const first = slice[0];
-  const endHour = (slice.at(-1).hour + 1) % 24;
+  const endHour = (slice[slice.length - 1].hour + 1) % 24;
   return {
     start: first.time,
     label: `${String(first.hour).padStart(2, '0')}:00–${String(endHour).padStart(2, '0')}:00`,
@@ -25,7 +31,7 @@ function windowOf(slice) {
  * inversions trap pollution) and lifts in the afternoon, but the live
  * forecast decides.
  *
- * @param {Array<{time: string, hour: number, pm25: number, aqi: number}>} hourly
+ * @param {import('../types.js').HourlyPoint[]} hourly
  * @param {number} [length] window length in hours
  */
 export function findWindows(hourly, length = 2) {
@@ -53,7 +59,7 @@ export function findWindows(hourly, length = 2) {
  * @param {string} preference one of EXERCISE_TIMES
  */
 export function pm25AtPreference(hourly, preference) {
-  const range = EXERCISE_HOURS[preference];
+  const range = EXERCISE_HOURS[/** @type {keyof typeof EXERCISE_HOURS} */ (preference)];
   const inRange = range
     ? hourly.filter((h) => h.hour >= range[0] && h.hour < range[1])
     : hourly.filter((h) => h.hour >= DAY_START && h.hour < DAY_END);

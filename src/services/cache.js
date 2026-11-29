@@ -11,6 +11,10 @@ export class TtlCache {
     this.store = new Map();
   }
 
+  /**
+   * @param {string} key
+   * @returns {any} the cached value, or undefined when missing or expired
+   */
   get(key) {
     const entry = this.store.get(key);
     if (!entry) return undefined;
@@ -24,6 +28,10 @@ export class TtlCache {
     return entry.value;
   }
 
+  /**
+   * @param {string} key
+   * @param {any} value
+   */
   set(key, value) {
     this.store.delete(key);
     this.store.set(key, { value, expiresAt: this.now() + this.ttlMs });

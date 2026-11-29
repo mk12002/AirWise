@@ -17,10 +17,16 @@ const COMBUSTION_FUELS = new Set(['biomass', 'coal', 'kerosene', 'lpg', 'piped_g
 const DIRTY_FUELS = new Set(['biomass', 'coal', 'kerosene']);
 const SMOKY_HEATING = new Set(['wood_coal', 'kerosene']);
 
+/** @param {import('../types.js').CommuteMode} mode */
 const isPrivateCar = (mode) => COMMUTE_MODES[mode].private && COMMUTE_MODES[mode].co2PerKm > 0.1;
+/** @param {import('../types.js').Profile} p */
 const commutes = (p) => p.commute.mode !== 'wfh' && p.commute.distanceKm > 0 && p.commute.daysPerWeek > 0;
 
-/** Cleaner commute option for a trip length. */
+/**
+ * Cleaner commute option for a trip length.
+ * @param {number} distanceKm
+ * @returns {import('../types.js').CommuteMode}
+ */
 export function transitAlternative(distanceKm) {
   if (distanceKm <= 3) return 'cycle_walk';
   return distanceKm >= 6 ? 'metro' : 'bus';

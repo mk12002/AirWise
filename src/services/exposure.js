@@ -19,29 +19,36 @@ import { COMMUTE_MODES, COOKING_FUELS, GROUPS, HEATING, OTHER_SOURCES, PHYSICS, 
 
 /**
  * @typedef {object} Mods
- * @property {string} [cookingFuel]      replace the cooking fuel
+ * @property {import('../types.js').CookingFuel} [cookingFuel] replace the cooking fuel
  * @property {number} [cookingCut]       share of cooking emissions captured (lids, exhaust)
- * @property {string} [heating]          replace the heating source
+ * @property {import('../types.js').Heating} [heating] replace the heating source
  * @property {number} [heatingCut]       share of heating hours avoided
  * @property {boolean} [noIncense]
  * @property {boolean} [noSmoking]
  * @property {boolean} [wetMop]
  * @property {number} [achMultiplier]    draft sealing (< 1)
- * @property {string} [ventilation]      replace the ventilation type
+ * @property {import('../types.js').Ventilation} [ventilation] replace the ventilation type
  * @property {number} [homeCadrExtra]    extra 24-h-average purifier CADR in living areas (m³/h)
  * @property {number} [bedroomCadr]      purifier running all night in a closed bedroom (m³/h)
  * @property {number} [airingAt]         PM2.5 when windows are aired (best window)
  * @property {number} [exerciseConc]     PM2.5 during the daily outdoor workout
  * @property {number} [errandConc]       PM2.5 during one hour of errands
- * @property {string} [commuteMode]
+ * @property {import('../types.js').CommuteMode} [commuteMode]
  * @property {number} [carpoolShare]     people sharing the car
  * @property {boolean} [noIdling]
  * @property {number} [kwhSavedPerDay]
  */
 
+/** @typedef {import('../types.js').Profile} Profile */
+/** @typedef {import('../types.js').Home} Home */
+
+/** @param {number} value */
 const round1 = (value) => Math.round(value * 10) / 10;
 
-/** Purifier CADR averaged over a day in the shared living space, as currently used. */
+/**
+ * Purifier CADR averaged over a day in the shared living space, as currently used.
+ * @param {Home} home
+ */
 function baselineHomeCadr(home) {
   if (home.purifier === 'none') return 0;
   const units = home.purifier === 'multiple' ? 2 : 1;
@@ -49,7 +56,11 @@ function baselineHomeCadr(home) {
   return (units * home.purifierCadr * 6) / 24;
 }
 
-/** Total indoor source increment (µg/m³ at the reference removal rate). */
+/**
+ * Total indoor source increment (µg/m³ at the reference removal rate).
+ * @param {Home} home
+ * @param {Mods} mods
+ */
 function sourceIncrement(home, mods) {
   const cooking = COOKING_FUELS[mods.cookingFuel ?? home.cookingFuel].pm25Increment * (1 - (mods.cookingCut ?? 0));
   const heating = HEATING[mods.heating ?? home.heating].pm25Increment * (1 - (mods.heatingCut ?? 0));
@@ -61,7 +72,7 @@ function sourceIncrement(home, mods) {
 
 /**
  * Steady-state indoor PM2.5 in the main living space and the bedroom.
- * @param {object} home validated profile.home
+ * @param {Home} home validated profile.home
  * @param {number} outdoor 24-h mean outdoor PM2.5
  * @param {Mods} [mods]
  */
@@ -89,7 +100,11 @@ export function indoorConcentrations(home, outdoor, mods = {}) {
   return { living: round1(living), bedroom: round1(bedroom) };
 }
 
-/** Daily hours on the road for the household's main commuter. */
+/**
+ * Daily hours on the road for the household's main commuter.
+ * @param {Profile['commute']} commute
+ * @param {import('../types.js').CommuteMode} mode
+ */
 function commuteHours(commute, mode) {
   if (mode === 'wfh' || commute.daysPerWeek === 0 || commute.distanceKm === 0) return 0;
   const roundTrip = Math.min(4, (2 * commute.distanceKm) / PHYSICS.commuteSpeedKmh);
@@ -98,7 +113,10 @@ function commuteHours(commute, mode) {
 
 /**
  * Time-weighted exposure and inhaled dose for one person in `groupId`.
- * @param {'adult'|'child'|'elderly'} groupId
+ * @param {import('../types.js').GroupId} groupId
+ * @param {{indoor: {living: number, bedroom: number}, outdoor: number, mods: Mods, profile: Profile,
+ *          exercisePm: number}} ctx
+ * @returns {import('../types.js').PersonExposure}
  */
 function personExposure(groupId, ctx) {
   const group = GROUPS[groupId];
@@ -130,9 +148,10 @@ function personExposure(groupId, ctx) {
 /**
  * Exposure for every group present in the household.
  *
- * @param {object} profile validated profile
- * @param {{avgPm25: number, exercisePm: number}} air outdoor 24-h mean and mean during the exercise slot
+ * @param {Profile} profile validated profile
+ * @param {import('../types.js').AirSummary} air outdoor 24-h mean and mean during the exercise slot
  * @param {Mods} [mods]
+ * @returns {import('../types.js').HouseholdExposure}
  */
 export function householdExposure(profile, air, mods = {}) {
   const outdoor = air.avgPm25;
@@ -144,6 +163,7 @@ export function householdExposure(profile, air, mods = {}) {
     elderly: profile.household.elderly,
   };
 
+  /** @type {Record<string, import('../types.js').GroupExposure>} */
   const groups = {};
   let totalDoseUg = 0;
   for (const [id, count] of Object.entries(counts)) {
@@ -155,7 +175,11 @@ export function householdExposure(profile, air, mods = {}) {
   return { indoor, groups, totalDoseUg };
 }
 
-/** The household member most at risk: children, then older adults, then adults. */
+/**
+ * The household member most at risk: children, then older adults, then adults.
+ * @param {Profile} profile
+ * @returns {import('../types.js').GroupId}
+ */
 export function mostVulnerable(profile) {
   if (profile.household.children > 0) return 'child';
   if (profile.household.elderly > 0) return 'elderly';
@@ -164,7 +188,7 @@ export function mostVulnerable(profile) {
 
 /**
  * Household CO2e in kg/month for commuting, cooking and heating.
- * @param {object} profile
+ * @param {Profile} profile
  * @param {Mods} [mods]
  */
 export function householdCo2(profile, mods = {}) {
@@ -181,7 +205,7 @@ const IDLE_MINUTES_PER_DAY = 10;
 
 /**
  * Commute CO2e in kg/month, including engine idling for private fuel cars.
- * @param {{mode: string, distanceKm: number, daysPerWeek: number}} commute
+ * @param {Profile['commute']} commute
  * @param {Mods} mods
  */
 function commuteCo2(commute, mods) {
