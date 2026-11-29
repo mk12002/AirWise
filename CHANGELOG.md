@@ -4,7 +4,7 @@
 
 - Refactored into small, single-purpose modules (AI writer, plan assembly, impact, HTTP client, request coalescing,
   places, conditions, middleware, declarative API routes, browser controller modules).
-- Shared JSDoc domain types, with the profile type inferred from the Zod schema; TypeScript `strict` checking.
+- Shared JSDoc domain types, with the profile type inferred from the Zod schema; fully strict TypeScript checking (including `noImplicitAny`) on server and browser code, with the UI typed against the server's plan shape.
 - Stricter ESLint (complexity, function and file length, async and parameter rules).
 - CSP now enforces Trusted Types and denies workers, frames and media. Added CodeQL and Dependabot.
 

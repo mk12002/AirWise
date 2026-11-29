@@ -4,27 +4,29 @@
  */
 
 /** Demo household for the "Try a demo family" button and the video walkthrough. */
-export const DEMO_PROFILE = Object.freeze({
-  location: { name: 'New Delhi', region: 'Delhi, India', countryCode: 'IN', lat: 28.6139, lon: 77.209 },
-  household: { adults: 2, children: 1, elderly: 1, respiratory: true, pregnant: false },
-  commute: { mode: 'car_petrol', distanceKm: 12, daysPerWeek: 5 },
-  home: {
-    areaSqm: 90,
-    ventilation: 'natural',
-    cookingFuel: 'lpg',
-    heating: 'electric',
-    purifier: 'none',
-    purifierCadr: 250,
-    incense: true,
-    indoorSmoking: false,
-  },
-  lifestyle: {
-    outdoorExercise: 'morning',
-    budget: 'medium',
-    notes: 'Grandpa walks in the park at 6 am. Our daughter (8) has mild asthma and plays cricket after school.',
-    language: 'en',
-  },
-});
+export const DEMO_PROFILE = Object.freeze(
+  /** @type {import('./types.js').Profile} */ ({
+    location: { name: 'New Delhi', region: 'Delhi, India', countryCode: 'IN', lat: 28.6139, lon: 77.209 },
+    household: { adults: 2, children: 1, elderly: 1, respiratory: true, pregnant: false },
+    commute: { mode: 'car_petrol', distanceKm: 12, daysPerWeek: 5 },
+    home: {
+      areaSqm: 90,
+      ventilation: 'natural',
+      cookingFuel: 'lpg',
+      heating: 'electric',
+      purifier: 'none',
+      purifierCadr: 250,
+      incense: true,
+      indoorSmoking: false,
+    },
+    lifestyle: {
+      outdoorExercise: 'morning',
+      budget: 'medium',
+      notes: 'Grandpa walks in the park at 6 am. Our daughter (8) has mild asthma and plays cricket after school.',
+      language: 'en',
+    },
+  }),
+);
 
 /** Square feet per square metre. The API always works in m²; sq ft is a display unit. */
 export const SQFT_PER_SQM = 10.7639;
@@ -33,11 +35,17 @@ const AREA_UNITS = Object.freeze({
   sqft: { min: 162, max: 10763, label: 'sq ft' },
 });
 
-/** The unit the area value is currently written in (tracked on the input, so a unit change can convert). */
+/**
+ * The unit the area value is currently written in (tracked on the input, so a unit change can convert).
+ * @param {HTMLFormElement} form
+ */
 const areaUnitOf = (form) =>
   /** @type {HTMLInputElement} */ (form.elements.namedItem('areaSqm')).dataset.unit === 'sqft' ? 'sqft' : 'sqm';
 
-/** Floor area in m², whichever unit the family typed it in. */
+/**
+ * Floor area in m², whichever unit the family typed it in.
+ * @param {HTMLFormElement} form
+ */
 function areaSqm(form) {
   const value = num(form, 'areaSqm');
   if (areaUnitOf(form) === 'sqm') return value;
@@ -63,18 +71,23 @@ export function setAreaUnit(form, unit) {
   if (hint) hint.textContent = `${min}–${max} ${label}`;
 }
 
+/** @type {(form: HTMLFormElement, name: string) => number} */
 const num = (form, name) => Number(/** @type {HTMLInputElement} */ (form.elements.namedItem(name)).value);
+/** @type {(form: HTMLFormElement, name: string) => string} */
 const str = (form, name) => /** @type {HTMLInputElement} */ (form.elements.namedItem(name)).value;
+/** @type {(form: HTMLFormElement, name: string) => boolean} */
 const bool = (form, name) => /** @type {HTMLInputElement} */ (form.elements.namedItem(name)).checked;
 
 /**
- * Builds the API profile from the form and the chosen location.
+ * Builds the API profile from the form and the chosen location. Select values
+ * come from fixed option lists, and the server validates everything again.
  * @param {HTMLFormElement} form
- * @param {object | null} location
+ * @param {import('./types.js').Location} location
+ * @returns {import('./types.js').Profile}
  */
 export function readProfile(form, location) {
   const budget = /** @type {HTMLInputElement | null} */ (form.querySelector('input[name="budget"]:checked'));
-  return {
+  return /** @type {import('./types.js').Profile} */ ({
     location,
     household: {
       adults: num(form, 'adults'),
@@ -104,7 +117,7 @@ export function readProfile(form, location) {
       notes: str(form, 'notes').trim(),
       language: str(form, 'language'),
     },
-  };
+  });
 }
 
 /** Field name → [id, label] for client-side checks and server error mapping. */
@@ -150,18 +163,26 @@ function inRange(input) {
   );
 }
 
-/** Maps server-side field paths (e.g. "home.areaSqm") to input ids. */
+/**
+ * Maps server-side field paths (e.g. "home.areaSqm") to input ids.
+ * @param {string} path
+ * @returns {string | null}
+ */
 export function fieldIdFor(path) {
   if (path.startsWith('location')) return 'place-query';
-  return FIELDS[path]?.[0] ?? null;
+  return FIELDS[/** @type {keyof typeof FIELDS} */ (path)]?.[0] ?? null;
 }
 
 /**
  * Writes a profile back into the form (restore or demo).
  * @param {HTMLFormElement} form
- * @param {ReturnType<typeof readProfile>} profile
+ * @param {import('./types.js').Profile} profile
  */
 export function fillForm(form, profile) {
+  /**
+   * @param {string} name
+   * @param {unknown} value
+   */
   const set = (name, value) => {
     const el = /** @type {HTMLInputElement} */ (form.elements.namedItem(name));
     if (el.type === 'checkbox') el.checked = Boolean(value);

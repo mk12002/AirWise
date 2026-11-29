@@ -7,7 +7,10 @@ import { $, messageOf, state, toast } from './state.js';
  * (named at city level by the server).
  */
 
-/** Records the chosen place and shows it under the search box. */
+/**
+ * Records the chosen place and shows it under the search box.
+ * @param {import('../types.js').Location | null} location
+ */
 export function setLocation(location) {
   state.location = location;
   $('place-selected').textContent = location
@@ -34,7 +37,7 @@ export async function onSearch() {
       h(
         'ul',
         { className: 'place-list', 'aria-label': 'Matching places' },
-        places.map((place) =>
+        places.map((/** @type {import('../types.js').Location} */ place) =>
           h(
             'li',
             null,

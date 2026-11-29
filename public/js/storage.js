@@ -9,7 +9,7 @@ const KEY = 'airwise.session.v1';
 
 /**
  * Last saved session, or null when there is none or storage is unavailable.
- * @returns {{profile?: object, plan?: object, done?: Record<string, boolean>, chat?: Array, selected?: string[], areaUnit?: string} | null}
+ * @returns {import('./types.js').Session | null}
  */
 export function loadSession() {
   try {
@@ -21,7 +21,10 @@ export function loadSession() {
   }
 }
 
-/** Saves the session; storage failures are ignored (the app keeps working in memory). */
+/**
+ * Saves the session; storage failures are ignored (the app keeps working in memory).
+ * @param {import('./types.js').Session} session
+ */
 export function saveSession(session) {
   try {
     localStorage.setItem(KEY, JSON.stringify(session));

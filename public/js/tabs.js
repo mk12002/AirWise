@@ -7,6 +7,10 @@
 export function setupTabs(tablist) {
   const tabs = /** @type {HTMLElement[]} */ ([...tablist.querySelectorAll('[role="tab"]')]);
 
+  /**
+   * @param {HTMLElement} tab
+   * @param {boolean} [focus]
+   */
   function select(tab, focus = false) {
     for (const t of tabs) {
       const active = t === tab;

@@ -23,7 +23,12 @@ export function appendMessage(log, message) {
   return item;
 }
 
-/** Suggested follow-up questions as buttons. */
+/**
+ * Suggested follow-up questions as buttons.
+ * @param {HTMLElement} el
+ * @param {readonly string[]} questions
+ * @param {(question: string) => void} onPick
+ */
 export function renderSuggestions(el, questions, onPick) {
   replaceChildren(
     el,

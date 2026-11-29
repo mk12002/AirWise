@@ -2,13 +2,26 @@ import { h, replaceChildren } from '../dom.js';
 import { GROUP_LABELS, fmt } from '../labels.js';
 import { meter } from './air.js';
 
+/**
+ * @param {string} value
+ * @param {string} label
+ */
 const kpi = (value, label) =>
   h('div', { className: 'kpi' }, h('p', { className: 'kpi-value' }, value), h('p', { className: 'kpi-label' }, label));
 
-/** "+8 mo" for short gains, "+2.5 yrs" once it passes two years. */
+/**
+ * "+8 mo" for short gains, "+2.5 yrs" once it passes two years.
+ * @param {number} months
+ */
 export const lifeLabel = (months) => (months >= 24 ? `+${fmt(months / 12)} yrs` : `+${fmt(months)} mo`);
 
-/** One "Now / With plan" bar line. */
+/**
+ * One "Now / With plan" bar line.
+ * @param {string} label
+ * @param {import('../types.js').GroupImpact['before']} values
+ * @param {number} scale µg/m³ that fills the bar
+ * @param {string} className
+ */
 function barLine(label, values, scale, className) {
   return h(
     'p',
@@ -30,7 +43,7 @@ function barLine(label, values, scale, className) {
  * free-only scenario.
  *
  * @param {HTMLElement} el
- * @param {object} impact
+ * @param {import('../types.js').Impact} impact
  * @param {{selected: number, total: number, pending?: boolean}} selection
  */
 export function renderImpact(el, impact, { selected, total, pending = false }) {

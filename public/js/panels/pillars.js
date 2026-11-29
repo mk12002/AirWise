@@ -7,7 +7,7 @@ export const PILLAR_IDS = Object.freeze(['routine', 'indoor', 'swap']);
  * Renders the three recommendation pillars. The first tab opens with the
  * plan's AI headline and summary so the narrative leads the numbers.
  *
- * @param {object} plan
+ * @param {import('../types.js').Plan} plan
  * @param {(id: string) => HTMLElement} byId
  * @param {{selected: Set<string>, onSelect: (id: string) => void}} options
  */
@@ -26,5 +26,9 @@ export function renderActionPillars(plan, byId, { selected, onSelect }) {
   );
 }
 
-/** Every action id in the plan (the default selection). */
+/**
+ * Every action id in the plan (the default selection).
+ * @param {import('../types.js').Plan} plan
+ * @returns {string[]}
+ */
 export const allActionIds = (plan) => PILLAR_IDS.flatMap((p) => (plan.pillars[p] ?? []).map((a) => a.id));

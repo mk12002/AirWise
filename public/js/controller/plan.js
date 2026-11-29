@@ -15,7 +15,10 @@ import { setView, showErrors, showServiceError } from './views.js';
  * (what-if toggles, checklist ticks, print and copy).
  */
 
-/** Requests a plan for the profile and shows it, or explains what went wrong. */
+/**
+ * Requests a plan for the profile and shows it, or explains what went wrong.
+ * @param {import('../types.js').Profile} profile
+ */
 export async function buildPlan(profile) {
   if (state.busy) return;
   state.busy = true;
@@ -55,6 +58,7 @@ export const handlers = {
   get impact() {
     return state.impact;
   },
+  /** @param {string} id */
   onSelect(id) {
     if (state.selected.has(id)) state.selected.delete(id);
     else state.selected.add(id);
@@ -67,12 +71,17 @@ export const handlers = {
     window.print();
     document.body.classList.remove('print-checklist');
   },
+  /**
+   * @param {string} id
+   * @param {boolean} checked
+   */
   onToggle(id, checked) {
     state.done[id] = checked;
     persist();
-    renderFamily($('panel-family'), state.plan, handlers);
+    if (state.plan) renderFamily($('panel-family'), state.plan, handlers);
     document.getElementById(`chk-${id}`)?.focus();
   },
+  /** @param {string} text */
   async onCopy(text) {
     try {
       await navigator.clipboard.writeText(text);
@@ -85,6 +94,7 @@ export const handlers = {
 
 /** Renders the current plan and conversation, and moves focus to the results. */
 export function showPlan() {
+  if (!state.plan) return;
   renderPlan(state.plan, handlers);
   replaceChildren($('chat-log'));
   for (const message of state.chat) appendMessage($('chat-log'), message);

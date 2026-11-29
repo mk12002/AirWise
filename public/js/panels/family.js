@@ -7,7 +7,7 @@ import { meter } from './air.js';
  * health notes for vulnerable members.
  *
  * @param {HTMLElement} el
- * @param {object} plan
+ * @param {import('../types.js').Plan} plan
  * @param {{done: Record<string, boolean>, onToggle: (id: string, checked: boolean) => void,
  *          onPrint?: () => void}} options
  */
@@ -70,7 +70,10 @@ export function renderFamily(el, plan, { done, onToggle, onPrint }) {
   );
 }
 
-/** A ready-to-paste message for the building or school group. */
+/**
+ * A ready-to-paste message for the building or school group.
+ * @param {import('../types.js').Plan} plan
+ */
 export function neighbourhoodMessage(plan) {
   const { current, band } = plan.conditions;
   const best = plan.windows.best ? ` Cleanest hours today: ${plan.windows.best.label}.` : '';
@@ -81,7 +84,7 @@ export function neighbourhoodMessage(plan) {
 /**
  * Community and neighbourhood ideas with a shareable alert.
  * @param {HTMLElement} el
- * @param {object} plan
+ * @param {import('../types.js').Plan} plan
  * @param {{onCopy: (text: string) => void}} options
  */
 export function renderCommunity(el, plan, { onCopy }) {

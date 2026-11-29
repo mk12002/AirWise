@@ -5,35 +5,43 @@ import { saveSession } from '../storage.js';
  * Shared controller state and small helpers used by every controller module.
  */
 
-/** Element by id (typed loosely: callers know which element they asked for). */
+/**
+ * Element by id (typed loosely: callers know which element they asked for).
+ * @param {string} id
+ */
 export const $ = (id) => /** @type {any} */ (document.getElementById(id));
 
 /** App state (single source of truth for the controller). */
 export const state = {
+  /** @type {import('../types.js').Location | null} */
   location: null,
-  /** @type {any} Validated profile the current plan was built for. */
+  /** @type {import('../types.js').Profile | null} Validated profile the current plan was built for. */
   profile: null,
-  /** @type {any} The plan as returned by the API. */
+  /** @type {import('../types.js').Plan | null} The plan as returned by the API. */
   plan: null,
   /** @type {Record<string, boolean>} */
   done: {},
-  /** @type {Array<{role: 'user' | 'assistant', text: string, lang?: string}>} */
+  /** @type {import('../types.js').ChatMessage[]} */
   chat: [],
   /** Action ids the family has committed to (drives the what-if impact). */
+  /** @type {Set<string>} */
   selected: new Set(),
-  /** Impact for `selected` when it differs from the full plan. */
-  /** @type {any} */
+  /** @type {import('../types.js').Impact | null} Impact for `selected` when it differs from the full plan. */
   impact: null,
   busy: false,
   /** Browser-fetched air data, used only while the server can't reach the provider. */
-  liveAir: /** @type {{key: string, at: number, data: object} | null} */ (null),
+  liveAir: /** @type {{key: string, at: number, data: import('../types.js').LiveAir} | null} */ (null),
 };
 
 /** Browser-fetched air data stays valid for this long (the provider updates hourly). */
 const LIVE_AIR_TTL_MS = 30 * 60_000;
+/** @param {{lat: number, lon: number}} point */
 const pointKey = ({ lat, lon }) => `${lat.toFixed(2)},${lon.toFixed(2)}`;
 
-/** Fresh browser-fetched air data for this location, if any. */
+/**
+ * Fresh browser-fetched air data for this location, if any.
+ * @param {{lat: number, lon: number}} location
+ */
 function liveAirFor(location) {
   const live = state.liveAir;
   return live && live.key === pointKey(location) && Date.now() - live.at < LIVE_AIR_TTL_MS ? live.data : undefined;
@@ -43,8 +51,8 @@ function liveAirFor(location) {
  * Calls the server; if it reports AIR_UNAVAILABLE (its upstream request was
  * refused), fetches the open data from the browser and retries once with it.
  * @template T
- * @param {object} location
- * @param {(liveAir: object | undefined) => Promise<T>} send
+ * @param {{lat: number, lon: number}} location
+ * @param {(liveAir: import('../types.js').LiveAir | undefined) => Promise<T>} send
  * @returns {Promise<T>}
  */
 export async function withAirFallback(location, send) {
@@ -61,8 +69,8 @@ export async function withAirFallback(location, send) {
 /** Saves the session (profile, plan, ticks, chat, selections, unit) to this device. */
 export const persist = () =>
   saveSession({
-    profile: state.profile,
-    plan: state.plan,
+    profile: state.profile ?? undefined,
+    plan: state.plan ?? undefined,
     done: state.done,
     chat: state.chat.slice(-12),
     selected: [...state.selected],
@@ -76,6 +84,7 @@ export const persist = () =>
 export const messageOf = (error) => (error instanceof Error ? error.message : String(error));
 
 /** Shows a short, auto-hiding status message. */
+/** @param {string} message */
 export function toast(message) {
   const el = $('toast');
   el.textContent = message;

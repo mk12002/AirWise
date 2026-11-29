@@ -64,19 +64,43 @@ export const getHealth = () => request('/api/health');
 /** @param {string} query */
 export const searchPlaces = (query) => request(`/api/geocode?q=${encodeURIComponent(query)}`);
 
-/** City-level name for a coordinate; resolves to null when it can't be named. */
+/**
+ * City-level name for a coordinate; resolves to null when it can't be named.
+ * @param {number} lat
+ * @param {number} lon
+ */
 export const reversePlace = (lat, lon) =>
   request(`/api/reverse-geocode?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}`)
     .then((data) => data.place ?? null)
     .catch(() => null);
 
+/**
+ * Builds a plan; `liveAir` is sent only when the server could not reach the provider itself.
+ * @param {import('./types.js').Profile} profile
+ * @param {import('./types.js').LiveAir} [liveAir]
+ * @returns {Promise<{plan: import('./types.js').Plan}>}
+ */
 export const createPlan = (profile, liveAir) =>
   request('/api/plan', { method: 'POST', body: liveAir ? { ...profile, liveAir } : profile });
 
-/** What-if impact for the actions the family has chosen (pure model maths, no AI). */
+/**
+ * What-if impact for the actions the family has chosen (pure model maths, no AI).
+ * @param {import('./types.js').Profile} profile
+ * @param {string[]} actionIds
+ * @param {import('./types.js').LiveAir} [liveAir]
+ * @returns {Promise<{impact: import('./types.js').Impact}>}
+ */
 export const simulateImpact = (profile, actionIds, liveAir) =>
   request('/api/simulate', { method: 'POST', body: { profile, actionIds, ...(liveAir && { liveAir }) } });
 
+/**
+ * Asks a follow-up question about the family's plan.
+ * @param {import('./types.js').Profile} profile
+ * @param {string} message
+ * @param {import('./types.js').ChatMessage[]} history
+ * @param {import('./types.js').LiveAir} [liveAir]
+ * @returns {Promise<{reply: string, followUps?: string[], lang?: string, aiGenerated: boolean}>}
+ */
 export const askAdvisor = (profile, message, history, liveAir) =>
   request('/api/chat', { method: 'POST', body: { profile, message, history, ...(liveAir && { liveAir }) } });
 
@@ -91,6 +115,7 @@ const OPEN_METEO_WEATHER = 'https://api.open-meteo.com/v1/forecast';
  */
 export async function fetchLiveAir({ lat, lon }) {
   const coords = `latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&timezone=auto&forecast_days=2`;
+  /** @param {string} url */
   const getJson = async (url) => {
     const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -111,6 +136,10 @@ export async function fetchLiveAir({ lat, lon }) {
   }
 }
 
-/** Keeps only the parts the server reads, so the request stays small. */
+/**
+ * Keeps only the parts the server reads, so the request stays small.
+ * @param {any} air raw Open-Meteo air-quality payload
+ */
 const pickAir = (air) => ({ timezone: air.timezone, current: air.current, hourly: air.hourly });
+/** @param {any} weather raw Open-Meteo forecast payload */
 const pickWeather = (weather) => ({ current: weather.current, hourly: weather.hourly });

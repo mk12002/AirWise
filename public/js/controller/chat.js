@@ -8,6 +8,7 @@ import { $, messageOf, persist, state, withAirFallback } from './state.js';
  */
 
 /** Sends a question and appends the answer (or a friendly error) to the conversation. */
+/** @param {string} question */
 export async function ask(question) {
   const message = question.trim();
   if (!message || !state.profile) return;

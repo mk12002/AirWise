@@ -21,26 +21,26 @@ export function init() {
   setupTabs(/** @type {HTMLElement} */ (document.querySelector('[role="tablist"]')));
 
   $('place-search').addEventListener('click', onSearch);
-  $('place-query').addEventListener('keydown', (e) => {
+  $('place-query').addEventListener('keydown', (/** @type {KeyboardEvent} */ e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
       onSearch();
     }
   });
   $('place-locate').addEventListener('click', onLocate);
-  $('area-unit').addEventListener('change', (e) => {
-    setAreaUnit(form, e.target.value);
+  $('area-unit').addEventListener('change', (/** @type {Event} */ e) => {
+    setAreaUnit(form, /** @type {any} */ (e.target).value);
     persist();
   });
-  $('purifier').addEventListener('change', (e) => {
-    $('cadr-field').hidden = e.target.value === 'none';
+  $('purifier').addEventListener('change', (/** @type {Event} */ e) => {
+    $('cadr-field').hidden = /** @type {HTMLSelectElement} */ (e.target).value === 'none';
   });
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const problems = validateForm(form, state.location);
     showErrors(problems);
-    if (problems.length === 0) buildPlan(readProfile(form, state.location));
+    if (problems.length === 0 && state.location) buildPlan(readProfile(form, state.location));
   });
   $('demo-btn').addEventListener('click', () => {
     fillForm(form, DEMO_PROFILE);
@@ -53,7 +53,7 @@ export function init() {
     $('adults').focus();
   });
   $('refresh-btn').addEventListener('click', () => state.profile && buildPlan(state.profile));
-  $('chat-form').addEventListener('submit', (e) => {
+  $('chat-form').addEventListener('submit', (/** @type {SubmitEvent} */ e) => {
     e.preventDefault();
     ask($('chat-input').value);
   });
@@ -62,7 +62,10 @@ export function init() {
   showAiStatus();
 }
 
-/** Restores the last profile, plan, ticks, chat and selections saved on this device. */
+/**
+ * Restores the last profile, plan, ticks, chat and selections saved on this device.
+ * @param {HTMLFormElement} form
+ */
 function restoreSession(form) {
   const saved = loadSession();
   if (saved?.areaUnit === 'sqft') setAreaUnit(form, 'sqft');

@@ -6,7 +6,10 @@ import { $ } from './state.js';
  * form or service errors.
  */
 
-/** Shows a temporary service problem (not the family's fault) with a retry button. */
+/**
+ * Shows a temporary service problem (not the family's fault) with a retry button.
+ * @param {string} message
+ */
 export function showServiceError(message) {
   const box = $('form-errors');
   for (const el of document.querySelectorAll('[aria-invalid="true"]')) el.removeAttribute('aria-invalid');
@@ -24,7 +27,10 @@ export function showServiceError(message) {
   box.focus();
 }
 
-/** Lists form problems, each linking to its field, and marks the fields invalid. */
+/**
+ * Lists form problems, each linking to its field, and marks the fields invalid.
+ * @param {import('../types.js').FormProblem[]} problems
+ */
 export function showErrors(problems) {
   const box = $('form-errors');
   for (const el of document.querySelectorAll('[aria-invalid="true"]')) el.removeAttribute('aria-invalid');
@@ -46,7 +52,10 @@ export function showErrors(problems) {
   box.focus();
 }
 
-/** Shows exactly one of the setup, loading and results views. */
+/**
+ * Shows exactly one of the setup, loading and results views.
+ * @param {'setup' | 'loading' | 'results'} view
+ */
 export function setView(view) {
   $('setup-section').hidden = view !== 'setup';
   $('loading').hidden = view !== 'loading';

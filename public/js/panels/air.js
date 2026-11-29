@@ -1,10 +1,22 @@
 import { h, replaceChildren, setStyles } from '../dom.js';
 import { fmt } from '../labels.js';
 
+/**
+ * @param {string} label
+ * @param {string} value
+ */
 const stat = (label, value) => h('div', { className: 'stat' }, h('dt', null, label), h('dd', null, value));
+/**
+ * @param {number | null | undefined} value
+ * @param {string} unit
+ */
 const orDash = (value, unit) => (value === null || value === undefined ? '–' : `${fmt(value)} ${unit}`);
 
-/** Current AQI card. */
+/**
+ * Current AQI card.
+ * @param {HTMLElement} el
+ * @param {import('../types.js').Plan} plan
+ */
 export function renderAirCard(el, plan) {
   const { current, band, observedAt, timezone } = plan.conditions;
   const emergency =
@@ -52,7 +64,11 @@ export function renderAirCard(el, plan) {
   );
 }
 
-/** Kid-friendly alert card. */
+/**
+ * Kid-friendly alert card.
+ * @param {HTMLElement} el
+ * @param {import('../types.js').Plan} plan
+ */
 export function renderKidCard(el, plan) {
   replaceChildren(
     el,
@@ -69,6 +85,10 @@ export function renderKidCard(el, plan) {
 }
 
 /** Sets a bar width as a CSS custom property (CSP-safe, no inline style attribute). */
+/**
+ * @param {number} pct 0–100
+ * @param {string} [className]
+ */
 export const meter = (pct, className = 'meter') => {
   const fill = h('span', { className: 'meter-fill' });
   setStyles(fill, { '--pct': `${Math.max(0, Math.min(100, pct))}%` });

@@ -11,6 +11,7 @@ import { fmt } from '../labels.js';
  * src/services/aqi.js). The reported hourly AQI is a 24-hour rolling value, so
  * it hides the within-day swings this chart exists to show.
  */
+/** @type {Array<[number, string]>} */
 const PM25_BANDS = [
   [9, '#00a651'],
   [35.4, '#d4a600'],
@@ -19,6 +20,7 @@ const PM25_BANDS = [
   [225.4, '#8f3f97'],
   [Infinity, '#7e0023'],
 ];
+/** @param {number} pm25 */
 const colorFor = (pm25) => PM25_BANDS.find(([max]) => pm25 <= max)?.[1] ?? '#7e0023';
 
 const CHART = { width: 720, height: 220, pad: { top: 16, right: 8, bottom: 28, left: 36 } };
@@ -26,14 +28,15 @@ const CHART = { width: 720, height: 220, pad: { top: 16, right: 8, bottom: 28, l
 /**
  * Renders the forecast section for a plan.
  * @param {HTMLElement} el
- * @param {any} plan
+ * @param {import('../types.js').Plan} plan
  */
 export function renderForecast(el, plan) {
   const { hourly } = plan.conditions;
   const { best, worst, spreadPct } = plan.windows;
-  const summary = best
-    ? `Cleanest daytime window ${best.label} (PM2.5 ${fmt(best.pm25)} µg/m³). Worst ${worst.label} (${fmt(worst.pm25)} µg/m³), ${spreadPct}% dirtier.`
-    : 'No daytime hours in the forecast window.';
+  const summary =
+    best && worst
+      ? `Cleanest daytime window ${best.label} (PM2.5 ${fmt(best.pm25)} µg/m³). Worst ${worst.label} (${fmt(worst.pm25)} µg/m³), ${spreadPct}% dirtier.`
+      : 'No daytime hours in the forecast window.';
   replaceChildren(
     el,
     windowPills(best, worst),
@@ -47,7 +50,11 @@ export function renderForecast(el, plan) {
   );
 }
 
-/** "Best time outside" and "Stay in" pills. */
+/**
+ * "Best time outside" and "Stay in" pills.
+ * @param {import('../types.js').Plan['windows']['best']} best
+ * @param {import('../types.js').Plan['windows']['best']} worst
+ */
 function windowPills(best, worst) {
   return h(
     'div',
@@ -69,11 +76,18 @@ function windowPills(best, worst) {
   );
 }
 
-/** SVG bar chart with gridlines; the title carries a text summary for assistive tech. */
+/**
+ * SVG bar chart with gridlines; the title carries a text summary for assistive tech.
+ * @param {import('../types.js').Plan['conditions']['hourly']} hourly
+ * @param {import('../types.js').Plan['windows']['best']} best
+ * @param {import('../types.js').Plan['windows']['best']} worst
+ * @param {string} summary
+ */
 function forecastChart(hourly, best, worst, summary) {
   const { width, height, pad } = CHART;
   const max = Math.max(...hourly.map((x) => x.pm25), 10) * 1.1;
   const slot = (width - pad.left - pad.right) / hourly.length;
+  /** @param {number} v */
   const y = (v) => pad.top + (height - pad.top - pad.bottom) * (1 - v / max);
   const ticks = [0, 0.5, 1].map((f) => {
     const v = Math.round(max * f);
@@ -94,7 +108,12 @@ function forecastChart(hourly, best, worst, summary) {
   );
 }
 
-/** One hour's bar, with an hour label every third bar. */
+/**
+ * One hour's bar, with an hour label every third bar.
+ * @param {import('../types.js').Plan['conditions']['hourly'][number]} item
+ * @param {number} i
+ * @param {{slot: number, y: (v: number) => number, marker: string}} layout
+ */
 function bar(item, i, { slot, y, marker }) {
   const { height, pad } = CHART;
   const x = pad.left + i * slot;
@@ -115,14 +134,30 @@ function bar(item, i, { slot, y, marker }) {
   );
 }
 
+/**
+ * @param {import('../types.js').Plan['windows']['best']} win
+ * @param {import('../types.js').Plan['conditions']['hourly'][number]} item
+ */
 const inWindow = (win, item) => win && item.time >= win.start && hoursBetween(win.start, item.time) < 2;
+/**
+ * @param {import('../types.js').Plan['conditions']['hourly'][number]} item
+ * @param {import('../types.js').Plan['windows']['best']} best
+ * @param {import('../types.js').Plan['windows']['best']} worst
+ */
 const markerFor = (item, best, worst) => (inWindow(best, item) && 'best') || (inWindow(worst, item) && 'worst') || '';
 
+/**
+ * @param {string} a local ISO hour
+ * @param {string} b local ISO hour
+ */
 function hoursBetween(a, b) {
   return (Date.parse(`${b}:00Z`) - Date.parse(`${a}:00Z`)) / 3_600_000;
 }
 
-/** The forecast as a collapsible data table. */
+/**
+ * The forecast as a collapsible data table.
+ * @param {import('../types.js').Plan['conditions']['hourly']} hourly
+ */
 function forecastTable(hourly) {
   const headers = ['Time', 'PM2.5 (µg/m³)', 'AQI', 'Wind (km/h)'].map((label) => h('th', { scope: 'col' }, label));
   const rows = hourly.map((item) =>

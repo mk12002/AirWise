@@ -4,20 +4,18 @@ import { renderCommunity, renderFamily } from './panels/family.js';
 import { renderImpact } from './panels/impact.js';
 import { allActionIds, renderActionPillars } from './panels/pillars.js';
 
+/** @param {string} id */
 const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 
-/**
- * @typedef {object} Handlers
- * @property {Record<string, boolean>} done          checklist ticks
- * @property {Set<string>} selected                  action ids in the family's plan
- * @property {object | null} [impact]                what-if impact for `selected` (defaults to the plan's)
- * @property {(id: string, checked: boolean) => void} onToggle
- * @property {(id: string) => void} onSelect
- * @property {(text: string) => void} onCopy
- * @property {() => void} [onPrint]
- */
+/** @typedef {import('./types.js').Handlers} Handlers */
 
-/** Re-renders only the impact card (used by the what-if simulator). */
+/**
+ * Re-renders only the impact card (used by the what-if simulator).
+ * @param {import('./types.js').Plan} plan
+ * @param {import('./types.js').Impact} impact
+ * @param {Set<string>} selected
+ * @param {boolean} [pending]
+ */
 export function renderImpactCard(plan, impact, selected, pending = false) {
   renderImpact(byId('impact-card'), impact, {
     selected: selected.size,
@@ -30,7 +28,7 @@ export function renderImpactCard(plan, impact, selected, pending = false) {
  * Draws every section of a plan. Pure DOM output from plan data, so it can
  * be exercised in jsdom tests without a server.
  *
- * @param {object} plan
+ * @param {import('./types.js').Plan} plan
  * @param {Handlers} handlers
  */
 export function renderPlan(plan, handlers) {

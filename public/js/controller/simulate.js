@@ -10,36 +10,41 @@ import { messageOf, state, toast, withAirFallback } from './state.js';
 
 const SIMULATE_DEBOUNCE_MS = 250;
 
+/** @type {ReturnType<typeof setTimeout> | undefined} */
 let simulateTimer;
 let simulateSeq = 0;
 
 /** Recomputes impact for the chosen actions on the server (debounced, stale replies ignored). */
 export function scheduleSimulate() {
   clearTimeout(simulateTimer);
-  const everything = allActionIds(state.plan).every((id) => state.selected.has(id));
+  const { plan, profile } = state;
+  if (!plan || !profile) return;
+  const everything = allActionIds(plan).every((id) => state.selected.has(id));
   if (everything) {
     state.impact = null;
-    renderImpactCard(state.plan, state.plan.impact, state.selected);
+    renderImpactCard(plan, plan.impact, state.selected);
     return;
   }
-  renderImpactCard(state.plan, state.impact ?? state.plan.impact, state.selected, true);
+  renderImpactCard(plan, state.impact ?? plan.impact, state.selected, true);
   simulateTimer = setTimeout(async () => {
     const seq = (simulateSeq += 1);
     try {
-      const { profile } = state;
       const { impact } = await withAirFallback(profile.location, (liveAir) =>
         simulateImpact(profile, [...state.selected], liveAir),
       );
       if (seq !== simulateSeq) return;
       state.impact = impact;
-      renderImpactCard(state.plan, impact, state.selected);
+      renderImpactCard(plan, impact, state.selected);
     } catch (error) {
       if (seq === simulateSeq) toast(`Could not update the impact: ${messageOf(error)}`);
     }
   }, SIMULATE_DEBOUNCE_MS);
 }
 
-/** Updates one toggle in place so keyboard focus stays on it. */
+/**
+ * Updates one toggle in place so keyboard focus stays on it.
+ * @param {string} id
+ */
 export function syncToggle(id) {
   const on = state.selected.has(id);
   const button = document.querySelector(`[data-action="${id}"]`);

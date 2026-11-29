@@ -19,7 +19,7 @@ Node 22 or newer is required (`.nvmrc`).
 npm run check
 ```
 
-This runs ESLint, Prettier, the TypeScript checker (`strict`, on JSDoc-typed JavaScript), the test suite with coverage
+This runs ESLint, Prettier, the TypeScript checker (fully `strict`, including `noImplicitAny`, on JSDoc-typed JavaScript; the browser code is checked against the server's real response types), the test suite with coverage
 gates, and `npm audit`. CI runs the same command on Node 22 and 24, and CodeQL scans every push.
 
 ## Ground rules

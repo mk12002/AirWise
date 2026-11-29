@@ -1,6 +1,7 @@
 import { h, replaceChildren } from '../dom.js';
 import { GROUP_LABELS, PILLAR_INTROS, TIER_HINTS, TIER_LABELS, fmt } from '../labels.js';
 
+/** @type {Record<string, string>} */
 const PILLAR_TITLES = {
   routine: 'Low-emission daily routines',
   indoor: 'Indoor air quality hacks',
@@ -12,7 +13,10 @@ const TIERS = ['free', 'low', 'medium', 'high'];
  * @typedef {{selected: Set<string>, onSelect: (id: string) => void, lang: string}} CardOptions
  */
 
-/** Impact chips: exposure change for the member who benefits most, inhaled dose, CO2. */
+/**
+ * Impact chips: exposure change for the member who benefits most, inhaled dose, CO2.
+ * @param {import('../types.js').PlanAction['metrics']} metrics
+ */
 function impactChips(metrics) {
   const chips = [];
   if (metrics.pctReduction >= 0.5) {
@@ -48,7 +52,11 @@ function impactChips(metrics) {
   return h('ul', { className: 'chips', 'aria-label': 'Measured impact' }, chips);
 }
 
-/** Toggle that adds or removes the action from the family's plan (drives the what-if impact). */
+/**
+ * Toggle that adds or removes the action from the family's plan (drives the what-if impact).
+ * @param {import('../types.js').PlanAction} action
+ * @param {Pick<CardOptions, 'selected' | 'onSelect'>} options
+ */
 function selectButton(action, { selected, onSelect }) {
   const on = selected.has(action.id);
   return h(
@@ -67,7 +75,7 @@ function selectButton(action, { selected, onSelect }) {
 
 /**
  * One recommendation card.
- * @param {object} action
+ * @param {import('../types.js').PlanAction} action
  * @param {CardOptions} options
  * @param {'h3' | 'h4'} [level] heading level, so the outline stays valid inside tier sections
  */
@@ -105,7 +113,7 @@ export function actionCard(action, options, level = 'h3') {
  *
  * @param {HTMLElement} el
  * @param {string} pillar
- * @param {object[]} actions
+ * @param {import('../types.js').PlanAction[]} actions
  * @param {CardOptions} options
  */
 export function renderPillar(el, pillar, actions, options) {
@@ -128,10 +136,8 @@ export function renderPillar(el, pillar, actions, options) {
     );
     return;
   }
-  /** @type {Array<[string, object[]]>} */
-  const groups = TIERS.map(
-    (tier) => /** @type {[string, object[]]} */ ([tier, actions.filter((a) => a.tier === tier)]),
-  );
+  /** @type {Array<[string, import('../types.js').PlanAction[]]>} */
+  const groups = TIERS.map((tier) => [tier, actions.filter((a) => a.tier === tier)]);
   replaceChildren(
     el,
     heading,
