@@ -53,8 +53,10 @@ export function createGeminiClient({
      * @returns {Promise<unknown>} parsed JSON response
      */
     async generateJson({ system, prompt, schema, temperature = 0.7 }) {
+      // Attempts are deliberately sequential: each retry starts only after the previous one failed.
       for (let attempt = 1; ; attempt += 1) {
         try {
+          // eslint-disable-next-line no-await-in-loop -- sequential retries by design
           const response = await client.models.generateContent({
             model: models[Math.min(attempt, models.length) - 1],
             contents: prompt,
@@ -68,11 +70,12 @@ export function createGeminiClient({
               abortSignal: AbortSignal.timeout(attemptMs),
             },
           });
-          const text = response.text;
+          const { text } = response;
           if (!text) throw new Error('Gemini returned an empty response');
           return JSON.parse(text);
         } catch (error) {
           if (attempt >= maxAttempts || !isRetryable(error)) throw error;
+          // eslint-disable-next-line no-await-in-loop -- back-off between sequential retries
           await sleep(RETRY_DELAY_MS * attempt);
         }
       }

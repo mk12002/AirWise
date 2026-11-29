@@ -1,4 +1,5 @@
-import { renderAirCard, renderForecast, renderKidCard } from './panels/air.js';
+import { renderAirCard, renderKidCard } from './panels/air.js';
+import { renderForecast } from './panels/forecast.js';
 import { renderCommunity, renderFamily } from './panels/family.js';
 import { renderImpact } from './panels/impact.js';
 import { allActionIds, renderActionPillars } from './panels/pillars.js';

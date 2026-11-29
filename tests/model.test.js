@@ -69,7 +69,7 @@ describe('forecast windows', () => {
 });
 
 describe('exposure model', () => {
-  const home = profile().home;
+  const { home } = profile();
 
   it('follows the mass balance: more outdoor smog means more indoor smog', () => {
     const low = indoorConcentrations(home, 20);
@@ -105,7 +105,7 @@ describe('exposure model', () => {
   it('reports exposure, dose and cigarette equivalents per group present', () => {
     const result = householdExposure(profile(), air);
     assert.deepEqual(Object.keys(result.groups).sort(), ['adult', 'child', 'elderly']);
-    const child = result.groups.child;
+    const { child } = result.groups;
     assert.ok(child.meanUgM3 > 0 && child.doseUg > 0);
     assert.equal(child.cigarettesPerDay, Math.round((child.meanUgM3 / 22) * 10) / 10);
     const solo = householdExposure(profile({ household: { children: 0, elderly: 0 } }), air);

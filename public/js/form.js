@@ -129,16 +129,25 @@ export function validateForm(form, location) {
   const problems = [];
   if (!location) problems.push({ id: 'place-query', message: 'Choose your city or use your location' });
   for (const [id, message] of Object.values(FIELDS)) {
-    const input = /** @type {HTMLInputElement} */ (form.querySelector(`#${id}`));
     // The CADR input only matters (and is only shown) when the home has a purifier.
     if (id === 'cadr' && /** @type {HTMLElement} */ (form.querySelector('#cadr-field')).hidden) continue;
-    const value = Number(input.value);
-    const outOfRange = value < Number(input.min) || value > Number(input.max);
-    if (input.value.trim() === '' || !Number.isFinite(value) || outOfRange) {
+    if (!inRange(/** @type {HTMLInputElement} */ (form.querySelector(`#${id}`)))) {
       problems.push({ id, message: id === 'area' && areaUnitOf(form) === 'sqft' ? AREA_SQFT_MESSAGE : message });
     }
   }
   return problems;
+}
+
+/**
+ * True when a number input holds a finite value within its min/max (checked
+ * explicitly: not every browser engine enforces ranges in `checkValidity`).
+ * @param {HTMLInputElement} input
+ */
+function inRange(input) {
+  const value = Number(input.value);
+  return (
+    input.value.trim() !== '' && Number.isFinite(value) && value >= Number(input.min) && value <= Number(input.max)
+  );
 }
 
 /** Maps server-side field paths (e.g. "home.areaSqm") to input ids. */

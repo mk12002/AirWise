@@ -70,7 +70,7 @@ export function fakeFetch(payloads = openMeteoPayloads(), { status = 200 } = {})
   const calls = [];
   const impl = async (url) => {
     calls.push(String(url));
-    const host = new URL(url).host;
+    const { host } = new URL(url);
     const body =
       { air: payloads.air, geocoding: payloads.geo, nominatim: payloads.rev }[host.split(/[-.]/)[0]] ??
       payloads.weather;

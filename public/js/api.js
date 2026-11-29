@@ -1,5 +1,9 @@
 /** Error carrying the server's message and optional field-level details. */
 export class ApiError extends Error {
+  /**
+   * @param {string} message
+   * @param {{status?: number, details?: Array<{field: string, message: string}>, code?: string}} [options]
+   */
   constructor(message, { status = 0, details = [], code = '' } = {}) {
     super(message);
     this.name = 'ApiError';
@@ -25,23 +29,34 @@ async function request(path, { method = 'GET', body } = {}) {
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch (error) {
-    const timedOut = error?.name === 'TimeoutError';
-    throw new ApiError(
-      timedOut
-        ? 'AirWise took too long to respond. Please try again.'
-        : 'Network error. Check your connection and try again.',
-    );
+    throw networkError(error);
   }
 
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw new ApiError(data.error || `Request failed (${response.status})`, {
-      status: response.status,
-      details: data.details ?? [],
-      code: typeof data.code === 'string' ? data.code : '',
-    });
-  }
+  if (!response.ok) throw responseError(response.status, data);
   return data;
+}
+
+/** @param {unknown} error a fetch rejection (timeout or network failure) */
+function networkError(error) {
+  const timedOut = error instanceof Error && error.name === 'TimeoutError';
+  return new ApiError(
+    timedOut
+      ? 'AirWise took too long to respond. Please try again.'
+      : 'Network error. Check your connection and try again.',
+  );
+}
+
+/**
+ * @param {number} status
+ * @param {{error?: string, details?: Array<{field: string, message: string}>, code?: unknown}} data
+ */
+function responseError(status, data) {
+  return new ApiError(data.error || `Request failed (${status})`, {
+    status,
+    details: data.details ?? [],
+    code: typeof data.code === 'string' ? data.code : '',
+  });
 }
 
 export const getHealth = () => request('/api/health');

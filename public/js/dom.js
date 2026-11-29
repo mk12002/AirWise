@@ -9,17 +9,26 @@
 export function h(tag, props, ...children) {
   const el = document.createElement(tag);
   for (const [key, value] of Object.entries(props ?? {})) {
-    if (value === undefined || value === null || value === false) continue;
-    if (key === 'className') el.className = String(value);
-    else if (key === 'dataset') Object.assign(el.dataset, value);
-    else if (key === 'style') setStyles(el, value);
-    else if (key.startsWith('on') && typeof value === 'function') {
-      el.addEventListener(key.slice(2), /** @type {EventListener} */ (value));
-    } else if (key in el && typeof value !== 'string') el[key] = value;
-    else el.setAttribute(key, value === true ? '' : String(value));
+    if (value !== undefined && value !== null && value !== false) setProp(el, key, value);
   }
   append(el, children);
   return el;
+}
+
+/**
+ * Applies one prop: class, dataset, styles, an `on*` listener, a DOM property or an attribute.
+ * @param {HTMLElement} el
+ * @param {string} key
+ * @param {unknown} value
+ */
+function setProp(el, key, value) {
+  if (key === 'className') el.className = String(value);
+  else if (key === 'dataset') Object.assign(el.dataset, value);
+  else if (key === 'style') setStyles(el, value);
+  else if (key.startsWith('on') && typeof value === 'function') {
+    el.addEventListener(key.slice(2), /** @type {EventListener} */ (value));
+  } else if (key in el && typeof value !== 'string') el[key] = value;
+  else el.setAttribute(key, value === true ? '' : String(value));
 }
 
 /** Applies inline styles through the CSSOM (CSP-safe); `--*` keys set custom properties. */

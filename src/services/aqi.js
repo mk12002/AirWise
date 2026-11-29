@@ -95,5 +95,5 @@ export function pm25ToAqi(pm25) {
 
 /** Band (label, colour, advice) for an AQI value. */
 export function aqiBand(aqi) {
-  return AQI_BANDS.find((band) => aqi <= band.max) ?? AQI_BANDS.at(-1);
+  return AQI_BANDS.find((band) => aqi <= band.max) ?? AQI_BANDS[AQI_BANDS.length - 1];
 }

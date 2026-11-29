@@ -40,7 +40,7 @@ export function findWindows(hourly, length = 2) {
 
   const sorted = [...candidates].sort((a, b) => a.pm25 - b.pm25);
   const best = sorted[0];
-  const worst = sorted.at(-1);
+  const worst = sorted[sorted.length - 1];
   const spreadPct = worst.pm25 > 0 ? Math.round(((worst.pm25 - best.pm25) / worst.pm25) * 100) : 0;
   return { best, worst, spreadPct };
 }

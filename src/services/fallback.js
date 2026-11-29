@@ -41,30 +41,34 @@ export function templateIntro({ profile, conditions, windows }) {
 export function templateChecklist({ profile, windows, actions }) {
   const best = windows.best?.label ?? 'Afternoon';
   const worst = windows.worst?.label ?? 'Early morning';
-  const has = (id) => actions.some((a) => a.id === id);
-  const items = [
-    { who: 'everyone', time: worst, task: 'Keep windows and doors shut during the peak smog hours' },
-    { who: 'everyone', time: best, task: 'Air out the house for 15–30 minutes with windows on opposite sides open' },
-    { who: 'adults', time: 'Morning', task: 'Damp-mop floors and wipe window sills' },
-  ];
-  if (profile.household.children > 0) {
-    items.push({ who: 'kids', time: best, task: 'Outdoor play time, then wash hands and face' });
-  }
-  if (profile.household.elderly > 0) {
-    items.push({ who: 'elders', time: best, task: 'Short walk only in the clean window; keep inhalers handy' });
-  }
-  if (has('purifier_schedule') || has('bedroom_purifier') || has('diy_purifier')) {
-    items.push({ who: 'everyone', time: '21:00', task: 'Close the bedroom door and switch the air cleaner to high' });
-  }
-  if (profile.commute.mode !== 'wfh') {
-    items.push({
+  const hasPurifierAction = actions.some((a) => PURIFIER_ACTIONS.has(a.id));
+  const optional = [
+    profile.household.children > 0 && { who: 'kids', time: best, task: 'Outdoor play time, then wash hands and face' },
+    profile.household.elderly > 0 && {
+      who: 'elders',
+      time: best,
+      task: 'Short walk only in the clean window; keep inhalers handy',
+    },
+    hasPurifierAction && {
+      who: 'everyone',
+      time: '21:00',
+      task: 'Close the bedroom door and switch the air cleaner to high',
+    },
+    profile.commute.mode !== 'wfh' && {
       who: 'commuter',
       time: 'Commute',
       task: 'Wear a well-fitted N95 on walking legs; keep car windows up on recirculate',
-    });
-  }
-  return items.slice(0, 10);
+    },
+  ];
+  return [
+    { who: 'everyone', time: worst, task: 'Keep windows and doors shut during the peak smog hours' },
+    { who: 'everyone', time: best, task: 'Air out the house for 15–30 minutes with windows on opposite sides open' },
+    { who: 'adults', time: 'Morning', task: 'Damp-mop floors and wipe window sills' },
+    ...optional.filter(Boolean),
+  ];
 }
+
+const PURIFIER_ACTIONS = new Set(['purifier_schedule', 'bedroom_purifier', 'diy_purifier']);
 
 export const TEMPLATE_COMMUNITY = Object.freeze([
   {

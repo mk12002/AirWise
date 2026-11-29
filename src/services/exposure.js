@@ -168,21 +168,30 @@ export function mostVulnerable(profile) {
  * @param {Mods} [mods]
  */
 export function householdCo2(profile, mods = {}) {
-  const { commute, home } = profile;
+  const { home } = profile;
+  const cookingKg = COOKING_FUELS[mods.cookingFuel ?? home.cookingFuel].co2KgPerDay * DAYS_PER_MONTH;
+  const heatingKg = HEATING[mods.heating ?? home.heating].co2KgPerDay * DAYS_PER_MONTH * (1 - (mods.heatingCut ?? 0));
+  const savedKg = (mods.kwhSavedPerDay ?? 0) * PHYSICS.gridKgPerKwh * DAYS_PER_MONTH;
+  return Math.round(commuteCo2(profile.commute, mods) + cookingKg + heatingKg - savedKg);
+}
+
+const DAYS_PER_MONTH = 30;
+/** Minutes idling at signals and school gates per commuting day. */
+const IDLE_MINUTES_PER_DAY = 10;
+
+/**
+ * Commute CO2e in kg/month, including engine idling for private fuel cars.
+ * @param {{mode: string, distanceKm: number, daysPerWeek: number}} commute
+ * @param {Mods} mods
+ */
+function commuteCo2(commute, mods) {
   const mode = COMMUTE_MODES[mods.commuteMode ?? commute.mode];
-  const monthlyKm = 2 * commute.distanceKm * commute.daysPerWeek * PHYSICS.weeksPerMonth;
+  const daysPerMonth = commute.daysPerWeek * PHYSICS.weeksPerMonth;
   const sharing = mode.private && mods.carpoolShare ? mods.carpoolShare : 1;
-  const commuteKg = (monthlyKm * mode.co2PerKm) / sharing;
-
-  const idlingKg =
-    mode.private && mode.motorised && mode.co2PerKm > 0.1 && !mods.noIdling
-      ? // ~10 minutes of idling at signals / school gates per commuting day
-        (PHYSICS.idleLitresPerHour / 6) * PHYSICS.co2PerLitre * commute.daysPerWeek * PHYSICS.weeksPerMonth
-      : 0;
-
-  const cookingKg = COOKING_FUELS[mods.cookingFuel ?? home.cookingFuel].co2KgPerDay * 30;
-  const heatingKg = HEATING[mods.heating ?? home.heating].co2KgPerDay * 30 * (1 - (mods.heatingCut ?? 0));
-  const savedKg = (mods.kwhSavedPerDay ?? 0) * PHYSICS.gridKgPerKwh * 30;
-
-  return Math.round(commuteKg + idlingKg + cookingKg + heatingKg - savedKg);
+  const travelKg = (2 * commute.distanceKm * daysPerMonth * mode.co2PerKm) / sharing;
+  const idles = mode.private && mode.motorised && mode.co2PerKm > 0.1 && !mods.noIdling;
+  const idleKg = idles
+    ? PHYSICS.idleLitresPerHour * (IDLE_MINUTES_PER_DAY / 60) * PHYSICS.co2PerLitre * daysPerMonth
+    : 0;
+  return travelKg + idleKg;
 }

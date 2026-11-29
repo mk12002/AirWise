@@ -13,7 +13,7 @@ export function setupTabs(tablist) {
       const active = t === tab;
       t.setAttribute('aria-selected', String(active));
       t.tabIndex = active ? 0 : -1;
-      const panel = document.getElementById(t.getAttribute('aria-controls'));
+      const panel = document.getElementById(t.getAttribute('aria-controls') ?? '');
       if (panel) panel.hidden = !active;
     }
     if (focus) tab.focus();
